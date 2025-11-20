@@ -1,1 +1,1 @@
-# myamme
+# mygame
