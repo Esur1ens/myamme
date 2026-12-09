@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Android figure viewer</title>
+<meta name="claude:search" content="An interactive 3D figure viewer for an original armoured android with a white bob haircut, dark gunmetal plating and a shoulder-mounted canister pack. Drag to orbit, scroll to zoom, pose the joints with sliders, play a walk cycle or explode the parts apart. Looks like a grey studio turntable for character concept art, similar to a posable action figure or mech model kit.">
+<style>
+/*
+VOICE: quiet studio turntable, clinical and precise, like a concept-art sheet.
+IDEA: a posable model kit on a grey photo sweep, with a parts-and-joints spec card beside it.
+PICTURE: the android itself, large, lit by a key and a cool rim light, soft contact shadow.
+COLOUR and TYPE: fog greys, gunmetal ink, one amber accent from her eyes; Chakra Petch titles, IBM Plex Sans body.
+LAYOUT: viewer fills the left, control card on the right; below 760px the viewer stacks above the card.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#e4e5e7,#16171a);--card:light-dark(#f4f4f5,#1f2024);--ink:light-dark(#1b1c20,#e9e9ec);--mute:light-dark(#5d6068,#9a9ca5);--line:light-dark(#d2d3d7,#30323a);--acc:#e3b23c;--accInk:#1b1c20}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100vh;height:100dvh}
+.stage{position:relative;background:radial-gradient(120% 90% at 50% 35%,light-dark(#b9bbbf,#4a4c52) 0%,light-dark(#8d8f94,#2a2b30) 60%,light-dark(#6f7176,#1a1b1f) 100%);overflow:hidden;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%;outline:none}
+.hud{position:absolute;left:16px;top:14px;color:#f2f2f3;pointer-events:none;text-shadow:0 1px 2px #0006}
+.hud h1{font:600 30px/1.05 "Chakra Petch",sans-serif;margin:0}
+.hud p{margin:4px 0 0;font-size:13px;opacity:.85}
+.tips{position:absolute;left:16px;bottom:12px;font-size:13px;color:#f2f2f3;opacity:.8;pointer-events:none;text-shadow:0 1px 2px #0006}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#f2f2f3;font-size:14px}
+aside{background:var(--card);border-left:1px solid var(--line);overflow-y:auto;padding:18px 18px 28px}
+h2{font:600 17px/1.2 "Chakra Petch",sans-serif;margin:22px 0 10px}
+h2:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;align-items:center;gap:8px;font-size:14px;min-height:34px}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.sw{width:40px;min-height:40px;padding:0;border-radius:50%;border:2px solid var(--line)}
+.sw[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px;background:var(--c)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto;height:auto}aside{border-left:0;border-top:1px solid var(--line)}.hud h1{font-size:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <div class="load" id="load">Loading 3D engine…</div>
+    <div class="hud"><h1>Unit K-7</h1><p>Armoured android · posable figure</p></div>
+    <div class="tips">Drag to orbit · scroll or pinch to zoom · right-drag to pan</div>
+  </div>
+  <aside>
+    <h2>Pose</h2>
+    <div class="row" id="presets"></div>
+    <h2>Motion</h2>
+    <div class="row">
+      <button id="walk" aria-pressed="false">Walk cycle</button>
+      <button id="spin" aria-pressed="false">Turntable</button>
+      <button id="idle" aria-pressed="true">Breathing</button>
+    </div>
+    <h2>View</h2>
+    <div class="sl"><label for="explode">Explode parts</label><input type="range" id="explode" min="0" max="100" value="0"><output id="explodeO">0%</output></div>
+    <div class="row" style="margin-top:8px">
+      <button data-cam="front">Front</button><button data-cam="side">Side</button><button data-cam="back">Back</button><button data-cam="face">Face</button>
+    </div>
+    <h2>Joints</h2>
+    <div id="joints"></div>
+    <h2>Plating</h2>
+    <div class="row" id="armor"></div>
+    <h2>Eye glow</h2>
+    <div class="row" id="eyes"></div>
+    <p class="note">An original figure built from simple shapes in the spirit of your reference: white bob, dark segmented plating, claw hands, digitigrade feet and a three-canister shoulder pack.</p>
+  </aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+if(!window.THREE){ $('load').textContent='Could not load the 3D engine.'; throw new Error('no three'); }
+$('load').remove();
+const D=Math.PI/180;
+
+/* ---------- renderer, scene, camera ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,1,.05,50);
+cam.position.set(1.4,1.35,3.6);
+const ctr=new THREE.OrbitControls(cam,renderer.domElement);
+ctr.target.set(0,.92,0);ctr.enableDamping=true;ctr.minDistance=.6;ctr.maxDistance=8;ctr.maxPolarAngle=Math.PI*.55;ctr.autoRotateSpeed=1.6;
+
+scene.add(new THREE.HemisphereLight(0xdfe3ea,0x3a3b40,.55));
+const key=new THREE.DirectionalLight(0xffffff,1.35);key.position.set(2.2,4,3);key.castShadow=true;
+key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-1.5,right:1.5,top:2.2,bottom:-.3,near:.5,far:10});key.shadow.bias=-.0004;key.shadow.radius=4;
+scene.add(key);
+const rim=new THREE.DirectionalLight(0x9fb8ff,1.3);rim.position.set(-2.5,2.4,-3);scene.add(rim);
+const fill=new THREE.DirectionalLight(0xffeedd,.35);fill.position.set(-3,1,2);scene.add(fill);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(4,64),new THREE.ShadowMaterial({opacity:.32}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
+/* ---------- materials ---------- */
+const M={
+  armor:new THREE.MeshStandardMaterial({color:0x1d1e23,roughness:.42,metalness:.35}),
+  plate:new THREE.MeshStandardMaterial({color:0x2a2c32,roughness:.5,metalness:.3}),
+  joint:new THREE.MeshStandardMaterial({color:0x141518,roughness:.6,metalness:.7}),
+  gloss:new THREE.MeshStandardMaterial({color:0x17181c,roughness:.16,metalness:.3}),
+  skin:new THREE.MeshStandardMaterial({color:0xe6e1da,roughness:.7}),
+  hair:new THREE.MeshStandardMaterial({color:0xeeece8,roughness:.55,side:THREE.DoubleSide}),
+  eye:new THREE.MeshStandardMaterial({color:0xe3b23c,emissive:0xe3b23c,emissiveIntensity:1.4}),
+  red:new THREE.MeshStandardMaterial({color:0x7a1c1c,emissive:0x501010,emissiveIntensity:.6,roughness:.4}),
+  bolt:new THREE.MeshStandardMaterial({color:0x8a8d96,roughness:.3,metalness:.9})
+};
+const G=()=>new THREE.Group();
+function mesh(geo,mat,x=0,y=0,z=0,p){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;if(p)p.add(m);return m}
+const box=(w,h,d,mat,x,y,z,p)=>mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,p);
+const cyl=(r,h,mat,x,y,z,p,r2=r,s=20)=>mesh(new THREE.CylinderGeometry(r,r2,h,s),mat,x,y,z,p);
+const ball=(r,mat,x,y,z,p)=>mesh(new THREE.SphereGeometry(r,24,16),mat,x,y,z,p);
+const bolt=(x,y,z,p,axis='z')=>{const b=cyl(.007,.006,M.bolt,x,y,z,p,.007,8);if(axis==='z')b.rotation.x=Math.PI/2;if(axis==='x')b.rotation.z=Math.PI/2;return b};
+function pivot(parent,x,y,z){const g=G();g.position.set(x,y,z);parent.add(g);return g}
+
+/* ---------- figure ---------- */
+const fig=G();scene.add(fig);
+const J={}; // joints
+const EX=[]; // explode targets
+const ex=(o,dx,dy,dz)=>EX.push({o,base:o.position.clone(),d:new THREE.Vector3(dx,dy,dz)});
+
+// pelvis
+const pelvis=pivot(fig,0,.98,0);J.pelvis=pelvis;
+box(.27,.12,.17,M.armor,0,0,0,pelvis);
+box(.12,.1,.03,M.plate,0,-.03,.095,pelvis);
+cyl(.05,.05,M.joint,-.11,-.01,0,pelvis).rotation.z=Math.PI/2;
+cyl(.05,.05,M.joint,.11,-.01,0,pelvis).rotation.z=Math.PI/2;
+[-.06,.06].forEach(x=>bolt(x,.03,.086,pelvis));
+
+// torso
+const torso=pivot(pelvis,0,.06,0);J.torso=torso;ex(torso,0,.12,0);
+cyl(.075,.16,M.joint,0,.08,0,torso,.085);
+for(let i=0;i<3;i++)box(.19-i*.01,.035,.13,M.plate,0,.04+i*.045,.02,torso);
+const chest=pivot(torso,0,.15,0);J.chest=chest;
+box(.3,.27,.18,M.armor,0,.13,-.005,chest);
+const core=ball(.1,M.gloss,0,.17,.045,chest);core.scale.set(1.3,.85,.5);
+box(.1,.14,.03,M.plate,0,.08,.08,chest).rotation.x=-.12;
+box(.36,.06,.16,M.armor,0,.27,-.01,chest);
+box(.2,.18,.05,M.plate,0,.16,-.11,chest);
+for(let i=0;i<4;i++)box(.05,.012,.06,M.joint,0,.06+i*.04,-.14,chest);
+[[-.12,.27],[.12,.27],[-.13,.06],[.13,.06]].forEach(([x,y])=>bolt(x,y,.075,chest));
+// collar plates
+[-1,1].forEach(s=>{const c=box(.1,.025,.12,M.plate,.09*s,.31,0,chest);c.rotation.z=-.25*s});
+
+// neck + head
+const neck=pivot(chest,0,.32,0);J.neck=neck;ex(neck,0,.16,0);
+cyl(.032,.09,M.joint,0,.04,0,neck);
+for(let i=0;i<3;i++)cyl(.04,.01,M.plate,0,.015+i*.025,0,neck);
+const head=pivot(neck,0,.09,0);J.head=head;
+const skull=ball(.1,M.skin,0,.08,0,head);skull.scale.set(.82,1.08,.95);
+// lower face mask
+const mask=mesh(new THREE.CylinderGeometry(.078,.07,.07,24,1,true,-Math.PI*.55,Math.PI*1.1),M.armor,0,.03,.005,head);mask.scale.set(1.1,1,1.3);
+mask.material=M.armor.clone();mask.material.side=THREE.DoubleSide;
+box(.05,.012,.01,M.joint,0,.04,.078,head);
+for(let i=0;i<3;i++)box(.006,.04,.008,M.joint,-.03+i*.03,.03,.074,head);
+// eyes
+[-1,1].forEach(s=>{const e=ball(.012,M.eye,.031*s,.1,.088,head);e.scale.set(1.4,.7,.5)});
+// brow + nose hint
+box(.012,.022,.012,M.skin,0,.082,.098,head);
+// hair: cap, bob sides, bangs
+const cap=mesh(new THREE.SphereGeometry(.106,32,16,0,Math.PI*2,0,Math.PI*.52),M.hair,0,.09,-.004,head);cap.scale.set(.88,1.08,1);
+const bob=mesh(new THREE.CylinderGeometry(.095,.1,.17,32,1,true,Math.PI*.34,Math.PI*1.32),M.hair,0,.05,-.008,head);bob.scale.set(.9,1,1.02);
+const bangs=mesh(new THREE.CylinderGeometry(.1,.102,.06,32,1,true,-Math.PI*.24,Math.PI*.48),M.hair,0,.14,-.006,head);bangs.scale.set(.9,1,1.03);
+[-1,1].forEach(s=>{const l=box(.012,.16,.03,M.hair,.084*s,.045,.03,head);l.rotation.z=.05*s});
+// ear sensors
+[-1,1].forEach(s=>{const e=cyl(.018,.012,M.joint,.083*s,.08,0,head);e.rotation.z=Math.PI/2});
+
+// arms
+function arm(side){
+  const s=side==='l'?1:-1;
+  const sh=pivot(chest,.2*s,.23,0);J[side+'Sh']=sh;ex(sh,.2*s,0,0);
+  ball(.048,M.joint,0,0,0,sh);
+  const pd=box(.1,.07,.13,M.armor,.02*s,.03,0,sh);pd.rotation.z=-.2*s;
+  box(.06,.03,.1,M.plate,.05*s,.065,0,sh).rotation.z=-.35*s;
+  const up=pivot(sh,0,0,0);J[side+'Up']=up;
+  box(.06,.22,.065,M.armor,0,-.14,0,up);
+  box(.068,.08,.06,M.plate,.006*s,-.08,.005,up);
+  cyl(.012,.18,M.bolt,-.035*s,-.13,-.02,up);
+  bolt(.03*s,-.2,.03,up,'x');
+  const el=pivot(up,0,-.29,0);J[side+'El']=el;
+  cyl(.035,.07,M.joint,0,0,0,el).rotation.z=Math.PI/2;
+  box(.058,.24,.058,M.armor,0,-.13,.005,el);
+  box(.066,.1,.065,M.plate,0,-.18,.006,el);
+  box(.02,.14,.02,M.joint,0,-.1,-.035,el);
+  const wr=pivot(el,0,-.27,0);J[side+'Wr']=wr;
+  ball(.022,M.joint,0,0,0,wr);
+  box(.062,.075,.026,M.armor,0,-.048,0,wr);
+  // fingers
+  const fingers=[];
+  [-.022,-.007,.008,.023].forEach((fx,i)=>{
+    const f1=pivot(wr,fx,-.088,0);
+    const L=[.04,.045,.043,.036][i];
+    box(.012,L,.014,M.armor,0,-L/2,0,f1);
+    const f2=pivot(f1,0,-L,0);
+    box(.01,L*.8,.012,M.armor,0,-L*.4,0,f2);
+    const tip=mesh(new THREE.ConeGeometry(.006,.024,8),M.joint,0,-L*.8-.01,0,f2);tip.rotation.x=Math.PI;
+    fingers.push(f1,f2);
+  });
+  const th=pivot(wr,-.026*s,-.05,.02);
+  box(.012,.042,.013,M.armor,0,-.021,0,th);th.rotation.set(.35,0,-.35*s);
+  J[side+'Fingers']=fingers;J[side+'Th']=th;
+}
+arm('l');arm('r');
+
+// shoulder pack: three canisters on her right shoulder (-x), fin blade on her left (+x)
+const pack=pivot(chest,0,.18,-.12);J.pack=pack;ex(pack,0,.05,-.25);
+box(.22,.08,.05,M.joint,0,0,-.02,pack);
+const boom=box(.18,.03,.03,M.armor,-.17,.08,-.03,pack);boom.rotation.z=-.4;
+const can=pivot(pack,-.33,.16,-.03);
+[[0,0,0],[.05,.01,-.045],[-.05,-.01,-.04]].forEach(([x,y,z])=>{
+  cyl(.034,.24,M.armor,x,y,z,can);
+  cyl(.036,.02,M.plate,x,y+.12,z,can);
+  cyl(.022,.018,M.joint,x,y+.135,z,can);
+  cyl(.036,.015,M.plate,x,y-.07,z,can);
+});
+box(.13,.04,.11,M.joint,0,-.02,-.02,can);
+const ring=mesh(new THREE.TorusGeometry(.045,.012,8,24),M.joint,-.18,.06,-.01,pack);ring.rotation.y=Math.PI/2;
+const fin=pivot(pack,.2,.16,-.02);
+const blade=box(.03,.26,.012,M.armor,0,.08,0,fin);blade.rotation.z=-.9;
+const blade2=box(.022,.2,.01,M.plate,.03,.06,.012,fin);blade2.rotation.z=-1.05;
+
+// legs
+function leg(side){
+  const s=side==='l'?1:-1;
+  const hip=pivot(pelvis,.11*s,-.04,0);J[side+'Hip']=hip;ex(hip,.12*s,-.06,0);
+  ball(.055,M.joint,0,0,0,hip);
+  const th=box(.12,.36,.13,M.armor,.008*s,-.2,.005,hip);th.scale.set(1,1,1);
+  box(.13,.2,.02,M.plate,.01*s,-.16,.075,hip).rotation.x=.04;
+  box(.02,.3,.1,M.plate,.065*s,-.2,0,hip);
+  bolt(.03*s,-.08,.087,hip);bolt(-.03*s,-.27,.087,hip);
+  const kn=pivot(hip,0,-.43,0);J[side+'Kn']=kn;
+  cyl(.045,.1,M.joint,0,0,0,kn).rotation.z=Math.PI/2;
+  box(.075,.08,.05,M.plate,0,.01,.055,kn).rotation.x=-.2;
+  box(.08,.36,.09,M.armor,0,-.2,.0,kn);
+  box(.085,.16,.02,M.plate,0,-.12,.05,kn);
+  cyl(.016,.28,M.bolt,0,-.21,-.06,kn);
+  cyl(.024,.1,M.joint,0,-.1,-.06,kn);
+  const an=pivot(kn,0,-.41,0);J[side+'An']=an;
+  ball(.032,M.joint,0,0,0,an);
+  const rd=cyl(.026,.03,M.red,0,.035,0,an);
+  // digitigrade foot
+  box(.07,.05,.08,M.armor,0,-.035,-.01,an);
+  const toes=pivot(an,0,-.06,.03);J[side+'Toe']=toes;
+  box(.075,.03,.1,M.armor,0,0,.045,toes);
+  [-.022,0,.022].forEach(x=>{const c=mesh(new THREE.ConeGeometry(.01,.04,8),M.joint,x,-.004,.11,toes);c.rotation.x=Math.PI/2});
+  const heel=mesh(new THREE.ConeGeometry(.014,.06,8),M.joint,0,-.05,-.06,an);heel.rotation.x=-Math.PI*.75;
+}
+leg('l');leg('r');
+
+/* ---------- pose model ---------- */
+const JOINTS=[
+  ['headY','Head turn',-70,70],['headX','Head tilt',-30,35],['torsoY','Torso twist',-40,40],['torsoX','Torso lean',-25,30],
+  ['lShX','L arm swing',-170,60],['lShZ','L arm out',-10,100],['lEl','L elbow',0,140],
+  ['rShX','R arm swing',-170,60],['rShZ','R arm out',-10,100],['rEl','R elbow',0,140],
+  ['lHip','L hip',-90,50],['lKn','L knee',0,130],['rHip','R hip',-90,50],['rKn','R knee',0,130],
+  ['grip','Claw grip',0,90],['hipSway','Hip sway',-12,12]
+];
+const PRESETS={
+  'Model pose':{headY:-8,headX:6,torsoY:-6,torsoX:2,lShX:6,lShZ:10,lEl:14,rShX:-4,rShZ:12,rEl:12,lHip:4,lKn:6,rHip:-10,rKn:12,grip:30,hipSway:6,cross:1},
+  'Neutral':{headY:0,headX:0,torsoY:0,torsoX:0,lShX:0,lShZ:8,lEl:6,rShX:0,rShZ:8,rEl:6,lHip:0,lKn:0,rHip:0,rKn:0,grip:15,hipSway:0},
+  'Guard':{headY:0,headX:4,torsoY:12,torsoX:10,lShX:-70,lShZ:25,lEl:110,rShX:-45,rShZ:30,rEl:95,lHip:-28,lKn:40,rHip:12,rKn:22,grip:70,hipSway:0},
+  'Reach':{headY:20,headX:-12,torsoY:15,torsoX:-4,lShX:-150,lShZ:20,lEl:10,rShX:10,rShZ:14,rEl:20,lHip:2,lKn:4,rHip:-6,rKn:8,grip:5,hipSway:-5},
+  'Kneel':{headY:-10,headX:12,torsoY:0,torsoX:14,lShX:-20,lShZ:8,lEl:60,rShX:-30,rShZ:20,rEl:20,lHip:-85,lKn:95,rHip:10,rKn:118,grip:40,hipSway:0,drop:.3}
+};
+const pose={...PRESETS['Model pose']},target={...pose};let preset='Model pose';
+
+const jbox=$('joints');
+jbox.innerHTML=JOINTS.map(([k,l,a,b])=>`<div class="sl"><label for="j_${k}">${l}</label><input type="range" id="j_${k}" min="${a}" max="${b}" value="${pose[k]}"><output id="o_${k}">${pose[k]}°</output></div>`).join('');
+function syncSliders(){JOINTS.forEach(([k])=>{$('j_'+k).value=Math.round(target[k]);$('o_'+k).textContent=Math.round(target[k])+'°'})}
+JOINTS.forEach(([k])=>$('j_'+k).addEventListener('input',e=>{target[k]=+e.target.value;$('o_'+k).textContent=e.target.value+'°';setWalk(false);markPreset(null)}));
+
+$('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button aria-pressed="${n===preset}" data-p="${n}">${n}</button>`).join('');
+function markPreset(n){preset=n;document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===n))}
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;setWalk(false);Object.assign(target,{cross:0,drop:0},PRESETS[b.dataset.p]);markPreset(b.dataset.p);syncSliders()});
+
+let walking=false,breathing=true;
+function setWalk(v){walking=v;$('walk').setAttribute('aria-pressed',v)}
+$('walk').onclick=()=>{setWalk(!walking);if(walking){markPreset(null);Object.assign(target,PRESETS['Neutral'],{cross:0,drop:0})}};
+$('spin').onclick=()=>{ctr.autoRotate=!ctr.autoRotate;$('spin').setAttribute('aria-pressed',ctr.autoRotate)};
+$('idle').onclick=()=>{breathing=!breathing;$('idle').setAttribute('aria-pressed',breathing)};
+
+let explode=0;
+$('explode').oninput=e=>{explode=e.target.value/100;$('explodeO').textContent=e.target.value+'%'};
+
+const CAMS={front:[0,1.1,3.6,.92],side:[3.6,1.1,0,.92],back:[0,1.2,-3.6,.92],face:[.25,1.64,.75,1.6]};
+let camGoal=null;
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{const c=CAMS[b.dataset.cam];camGoal={p:new THREE.Vector3(c[0],c[1],c[2]),t:new THREE.Vector3(0,c[3],0)}});
+ctr.addEventListener('start',()=>camGoal=null);
+
+const ARMORS=[['Gunmetal',0x1d1e23,0x2a2c32],['Matte black',0x101113,0x1b1c1f],['Bone white',0xcfccc4,0xb5b2aa],['Olive drab',0x3d4232,0x4c523f],['Crimson',0x5a1a1e,0x6d2428]];
+$('armor').innerHTML=ARMORS.map(([n,c],i)=>`<button class="sw" style="--c:#${c.toString(16).padStart(6,'0')};background:var(--c)" aria-label="${n}" title="${n}" aria-pressed="${i===0}" data-a="${i}"></button>`).join('');
+$('armor').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=ARMORS[b.dataset.a];M.armor.color.setHex(a[1]);mask.material.color.setHex(a[1]);M.plate.color.setHex(a[2]);document.querySelectorAll('[data-a]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+const EYES=[['Amber',0xe3b23c],['Ice blue',0x6fd3ff],['Red',0xff3b3b],['Green',0x5cff8a],['Off',0x222222]];
+$('eyes').innerHTML=EYES.map(([n,c],i)=>`<button class="sw" style="--c:#${c.toString(16).padStart(6,'0')};background:var(--c)" aria-label="${n}" title="${n}" aria-pressed="${i===0}" data-e="${i}"></button>`).join('');
+$('eyes').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;const c=EYES[b.dataset.e][1];M.eye.color.setHex(c);M.eye.emissive.setHex(c);M.eye.emissiveIntensity=c===0x222222?0:1.4;document.querySelectorAll('[data-e]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+
+/* ---------- apply pose ---------- */
+function apply(p,t){
+  let P={...p};
+  const br=breathing?Math.sin(t*1.6):0;
+  if(walking){
+    const w=t*4.2,sw=Math.sin(w);
+    Object.assign(P,{lHip:-28*sw,rHip:28*sw,lKn:Math.max(0,Math.sin(w-1.4))*55+6,rKn:Math.max(0,Math.sin(w+Math.PI-1.4))*55+6,
+      lShX:22*sw,rShX:-22*sw,lEl:18+8*Math.max(0,-sw),rEl:18+8*Math.max(0,sw),torsoY:5*sw,hipSway:4*Math.sin(w),lShZ:8,rShZ:8});
+    fig.position.y=Math.abs(Math.cos(w))*.025-.012;
+  }else fig.position.y=-(p.drop||0)*.95+0;
+  const c=p.cross||0;
+  J.pelvis.rotation.set(0,-P.torsoY*.3*D,P.hipSway*D);
+  J.torso.rotation.set(P.torsoX*.5*D+br*.008,P.torsoY*.5*D,-P.hipSway*.6*D);
+  J.chest.rotation.set(P.torsoX*.5*D,P.torsoY*.5*D,-P.hipSway*.5*D);
+  J.chest.scale.setScalar(1+br*.004);
+  J.head.rotation.set(-P.headX*D,P.headY*D,(P.hipSway*.4)*D);
+  J.neck.rotation.set(-P.headX*.3*D,0,0);
+  J.lSh.rotation.set(P.lShX*D,0,P.lShZ*D);J.rSh.rotation.set(P.rShX*D,0,-P.rShZ*D);
+  J.lEl.rotation.set(-P.lEl*D,0,0);J.rEl.rotation.set(-P.rEl*D,0,0);
+  J.lWr.rotation.set(0,0,-.1);J.rWr.rotation.set(0,0,.1);
+  ['l','r'].forEach(s=>{J[s+'Fingers'].forEach((f,i)=>f.rotation.x=-P.grip*D*(i%2?1.1:.7))});
+  // legs; the model pose crosses one leg in front of the other
+  J.lHip.rotation.set(P.lHip*D,0,(-P.hipSway*.9-c*7)*D);
+  J.rHip.rotation.set(P.rHip*D,0,(-P.hipSway*.9+c*9)*D);
+  J.lKn.rotation.set(P.lKn*D,0,0);J.rKn.rotation.set(P.rKn*D,0,0);
+  ['l','r'].forEach(s=>{
+    const h=s==='l'?P.lHip:P.rHip,k=s==='l'?P.lKn:P.rKn;
+    J[s+'An'].rotation.set((-h-k)*D*.85,0,0);
+    J[s+'Toe'].rotation.x=Math.max(0,(h+k)*D*.3);
+  });
+  EX.forEach(e=>e.o.position.copy(e.base).addScaledVector(e.d,explode));
+}
+
+/* ---------- loop ---------- */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce){breathing=false;$('idle').setAttribute('aria-pressed','false')}
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const t=clock.getElapsedTime(),k=reduce?1:.12;
+  for(const key in target)pose[key]=(pose[key]??0)+((target[key]??0)-(pose[key]??0))*k;
+  apply(pose,t);
+  if(camGoal){cam.position.lerp(camGoal.p,.08);ctr.target.lerp(camGoal.t,.08);if(cam.position.distanceTo(camGoal.p)<.01)camGoal=null}
+  ctr.update();renderer.render(scene,cam);
+});
+}
+</script>
+</body>
+</html>
