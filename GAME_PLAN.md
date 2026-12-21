@@ -236,5 +236,16 @@ myamme/
 
 ---
 
-## 13. Suggested next step
-Start with **M0 + M1**: scaffold the Rojo project in this repo and build the one-face vertical slice (Iodine, Lancet, Squeeze, Extractor strands, Patch, plus the PAIN meter).
+## 13. Getting started
+
+Code is written in this repo and tested in Roblox Studio on your own computer.
+
+1. **Computer setup (once, about 30 min):** install Roblox Studio and VS Code. Install Rokit and use it to install Rojo. Add the Rojo plugin in Studio and the Luau Language Server extension in VS Code. Clone this repo and check out `claude/sweet-clarke-ohytd1`.
+2. **Project setup (M0):** Rojo project files and the folder layout from §7. `rojo serve`, then Connect in Studio.
+3. **Strand test (week 1):** a flat skin patch with about 30 pores. Hold the extractor, a wobbly strand slides out and drops into a jar with a pop. Tune it until it feels great, on phone and PC.
+4. **First playable version (weeks 2–3):** one stylised face, the treatment camera, Iodine → Lancet → Squeeze → Extractor → Patch, the PAIN / SCORE / LEFT bar and a star rating. Playtest with 5+ friends.
+
+**Open decisions (before step 4):**
+- [ ] Name: Pore Patrol, Pop Clinic, or other
+- [ ] Look: blocky and cartoony, or a smoother stylised face (which needs a Blender head)
+- [ ] Art: who makes the 3D models and sounds, or use placeholders for now
