@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>German road trip</title>
+<meta name="claude:search" content="An interactive German course for beginners, similar to Duolingo or Anki. Twelve short lessons teach 120 words, 48 sentences and the core grammar through listening, typing, der/die/das and sentence-building exercises, and spaced repetition schedules reviews. Lessons look like yellow German town signs along a road, struck through in red when finished.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15181c);--ink:light-dark(#15171a,#f1f2f3);--soft:light-dark(#5a6068,#aab0b8);--line:light-dark(#d3d6da,#3b4149);--card:light-dark(#fff,#1f2429);--sign:#ffcf0d;--road:light-dark(#454a51,#24282d);--sky1:light-dark(#8fd0f2,#101d3f);--sky2:light-dark(#e6f5fb,#3f5287);--far:light-dark(#a3cdb7,#2b3f66);--mid:light-dark(#79b56b,#20403f);--near:light-dark(#4f9547,#18302b);--der:light-dark(#0a55b8,#7db4ff);--die:light-dark(#c4161c,#ff8d8a);--das:light-dark(#19733c,#6fd295);--ok:light-dark(#dff3e4,#17382a);--no:light-dark(#fde4e2,#4a2022)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body,#app{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3,.sign{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.08;font-weight:700}
+h2{font-size:34px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--der);outline-offset:2px}
+.w{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+header .w{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding-block:8px}
+header b{font:700 20px "Barlow Semi Condensed",sans-serif;margin-right:auto}
+nav{display:flex;gap:2px}nav a{padding:10px;color:inherit;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav a[aria-current]{border-color:var(--sign)}
+.btn{border:0;border-radius:8px;background:#15171a;color:#fff;font-weight:700;padding:11px 22px}
+.btn.b{background:light-dark(#0a55b8,#2c6fd0)}.btn.p{background:none;color:inherit;border:2px solid currentColor}
+.btn:disabled{opacity:.4;cursor:default}
+.sign{background:var(--sign);color:#15171a;border:3px solid #15171a;border-radius:12px;box-shadow:0 0 0 3px var(--sign);text-align:center;position:relative;isolation:isolate}
+.sign small{display:block;font:500 15px/1.35 Barlow,sans-serif;margin-top:5px}
+.done::after,.end::after{content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;z-index:-1;background:linear-gradient(to bottom right,transparent calc(50% - 3px),#d3131acc calc(50% - 2.5px) calc(50% + 2.5px),transparent calc(50% + 3px))}
+#hero{position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 70%)}
+#hero>svg{position:absolute;inset:0;width:100%;height:100%}
+#hero .w{position:relative;min-height:440px;display:grid;justify-items:center;align-content:end}
+.post{width:min(440px,100%);position:relative;padding-bottom:74px}
+.post::before,.post::after{content:"";position:absolute;bottom:0;height:80px;width:10px;background:linear-gradient(90deg,#d5d9dc,#80878d);left:18%}.post::after{left:auto;right:18%}
+.post .sign{z-index:1;padding:26px 18px 22px}.post h1{font-size:clamp(36px,8vw,50px);overflow-wrap:anywhere}
+.post .btn{margin-top:16px}
+.stats{background:var(--bg)}.stats .w{display:flex;flex-wrap:wrap;gap:12px 34px;align-items:center;padding-block:18px}
+.stats strong{font:700 30px/1 "Barlow Semi Condensed",sans-serif;margin-right:7px}.stats .btn{margin-left:auto}
+.road{background:var(--road);color:#fff;padding-block:36px 44px}
+.road h2+p{margin:6px 0 26px}
+.lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px clamp(44px,9vw,110px);position:relative}
+.lanes::before{content:"";position:absolute;inset:0 auto 0 calc(50% - 3px);width:6px;background:repeating-linear-gradient(#fff 0 34px,transparent 34px 68px)}
+.lanes .sign{padding:16px 10px;font-size:clamp(19px,3vw,27px);width:100%;overflow-wrap:anywhere;hyphens:auto}
+.lanes .sign:hover{background:#ffdc4d}
+.page{padding-block:32px 60px}.page h2+p{color:var(--soft);margin:8px 0 22px;max-width:62ch}
+.rows{border-top:1px solid var(--line)}
+.rows>div{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:12px 0}
+.rows>div>div{flex:1}.rows p{color:var(--soft)}
+.say{flex:none;width:44px;height:44px;padding:10px;border:0;border-radius:50%;background:light-dark(#e6effb,#263a55);color:var(--der)}
+.say svg{display:block;width:24px;height:24px}.say.big{width:88px;height:88px;padding:22px}.say.big svg{width:44px;height:44px}
+.mute .say{display:none}
+.der{color:var(--der)}.die{color:var(--die)}.das{color:var(--das)}
+input[type=text],input[type=search]{width:100%;height:52px;padding:0 14px;border:2px solid var(--line);border-radius:8px;background:var(--card)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+.chip{border:2px solid var(--line);border-radius:8px;background:var(--card);padding:7px 14px;font-weight:600}
+.chip[aria-pressed=true]{border-color:currentColor}
+.lv{font-size:14px;color:var(--soft);white-space:nowrap}
+footer{padding-block:20px 40px;color:var(--soft);font-size:15px}footer .w{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center}
+.lk{background:none;border:0;text-decoration:underline;padding:0}
+#ses{min-height:100%;display:grid;grid-template-rows:auto 1fr auto}
+.top{display:flex;gap:14px;align-items:center;padding-block:12px;width:100%}.top .btn{padding:8px 14px}
+.bar{flex:1;height:26px;border-radius:6px;background:repeating-linear-gradient(90deg,transparent 0 12px,#fff 12px 26px) 0 50%/100% 3px no-repeat,#454a51;position:relative}
+.bar svg{position:absolute;top:1px;width:44px;height:24px;transform:translateX(-50%);transition:left .35s ease-out}
+.q{width:100%;max-width:640px;align-self:center;padding-block:20px 36px}
+.q>p:first-child{color:var(--soft);font-weight:600;margin-bottom:10px}
+.big{font:700 clamp(34px,8vw,50px)/1.1 "Barlow Semi Condensed",sans-serif;overflow-wrap:anywhere}
+.mid{font:600 27px/1.2 "Barlow Semi Condensed",sans-serif}
+.ln{display:flex;gap:14px;align-items:center;margin-bottom:22px}
+.opts{display:grid;gap:10px}.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{text-align:left;padding:13px 16px;border:2px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;font-size:18px}
+.three .opt{text-align:center;font-size:24px}
+.opt:not(:disabled):hover{border-color:currentColor}.opt:disabled{cursor:default}
+.opt.r{background:var(--ok);border-color:var(--das)}.opt.x{background:var(--no);border-color:var(--die)}
+.opt kbd{font:500 14px Barlow,sans-serif;color:var(--soft);margin-right:12px}
+.slot{min-height:64px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;margin-bottom:18px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}.used{visibility:hidden}
+.fb{background:var(--ok)}.fb.x{background:var(--no)}
+.fb .w{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding-block:18px}.fb .w>div{flex:1 1 220px}.fb strong{font-size:20px}
+table{border-collapse:collapse;margin:18px 0;width:100%}td,th{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+.tip p{margin-top:12px}
+.finish{text-align:center}.finish .sign{max-width:420px;margin:0 auto 26px;padding:26px 16px;font-size:36px}
+.finish .btn{margin:22px 5px 0}
+@media(max-width:560px){header b{width:100%;margin-bottom:-6px}nav a:first-child{padding-left:0}.stats .btn{margin:0;width:100%}#hero .w{min-height:400px}.lanes{gap:18px 34px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div id="app"></div>
+<script>
+{
+// ---------- Course content ----------
+// Saved progress uses "<lesson id>-<position>", so only append words; never reorder them.
+// Word: "German|English|plural". Sentence: "German|English|other accepted order".
+const L=[
+{id:'hallo',de:'Begrüßung',en:'Greetings',tip:['Two ways to say “you”','<p>Use <b>du</b> with friends, family and children. Use <b>Sie</b>, always with a capital S, with strangers, officials and staff.</p><table><tr><th>Friendly</th><th>Formal</th></tr><tr><td>Wie heißt du?</td><td>Wie heißen Sie?</td></tr><tr><td>Wie geht es dir?</td><td>Wie geht es Ihnen?</td></tr></table><p>Not sure? Say <b>Sie</b>.</p>'],
+w:['hallo|hello','guten Morgen|good morning','guten Tag|good day (formal hello)','guten Abend|good evening','tschüss|bye','auf Wiedersehen|goodbye (formal)','bitte|please','danke|thank you','ja|yes','nein|no'],
+s:['Hallo, ich heiße Anna.|Hello, my name is Anna.','Wie heißt du?|What is your name? (friendly)','Wie geht es dir?|How are you? (friendly)','Mir geht es gut, danke.|I am well, thank you.']},
+{id:'ich',de:'Ich und du',en:'People and “to be”',tip:['The verb sein, “to be”','<p>The most useful verb in German, and an irregular one.</p><table><tr><td>ich <b>bin</b></td><td>wir <b>sind</b></td></tr><tr><td>du <b>bist</b></td><td>ihr <b>seid</b></td></tr><tr><td>er / sie / es <b>ist</b></td><td>sie / Sie <b>sind</b></td></tr></table><p>To ask a yes/no question, put the verb first: Du bist müde. <b>Bist du</b> müde?</p>'],
+w:['ich|I','du|you (one friend)','er|he','sie|she','wir|we','Sie|you (formal)','ich bin|I am','du bist|you are (one friend)','er ist|he is','wir sind|we are'],
+s:['Ich bin müde.|I am tired.','Bist du aus Berlin?|Are you from Berlin?','Wir sind Freunde.|We are friends.','Er ist nicht hier.|He is not here.']},
+{id:'cafe',de:'Im Café',en:'Food and drink',tip:['Ordering changes der to den','<p>Every noun has a gender: <b class="der">der</b>, <b class="die">die</b> or <b class="das">das</b>. Learn the word and its article as one piece.</p><p>When you want, have or buy something, only <b class="der">der</b> words change:</p><table><tr><td class="der">der Kaffee</td><td>Ich möchte <b>den</b> / <b>einen</b> Kaffee.</td></tr><tr><td class="die">die Milch</td><td>Ich möchte <b>die</b> Milch.</td></tr><tr><td class="das">das Wasser</td><td>Ich möchte <b>das</b> / <b>ein</b> Wasser.</td></tr></table>'],
+w:['der Kaffee|coffee|die Kaffees','der Tee|tea|die Tees','das Wasser|water','das Bier|beer|die Biere','die Milch|milk','das Brot|bread|die Brote','der Kuchen|cake|die Kuchen','die Rechnung|bill|die Rechnungen','ich möchte|I would like','lecker|delicious'],
+s:['Ich möchte einen Kaffee, bitte.|I would like a coffee, please.','Das Brot ist lecker.|The bread is delicious.','Haben Sie Kuchen?|Do you have cake? (formal)','Die Rechnung, bitte.|The bill, please.']},
+{id:'zahlen',de:'Zahlen',en:'Numbers and prices',tip:['Say the small number first','<p>From 21 on, German says “one-and-twenty”, written as one word.</p><table><tr><td>11, 12</td><td>elf, zwölf</td></tr><tr><td>13, 14</td><td>dreizehn, vierzehn</td></tr><tr><td>20, 30, 40</td><td>zwanzig, dreißig, vierzig</td></tr><tr><td>21</td><td>ein<b>und</b>zwanzig</td></tr><tr><td>45</td><td>fünf<b>und</b>vierzig</td></tr><tr><td>100</td><td>hundert</td></tr></table>'],
+w:['eins|one','zwei|two','drei|three','vier|four','fünf|five','sechs|six','sieben|seven','acht|eight','neun|nine','zehn|ten'],
+s:['Wie viel kostet das?|How much does that cost?','Das kostet zehn Euro.|That costs ten euros.','Ich bin zwanzig Jahre alt.|I am twenty years old.','Wir möchten zwei Tickets.|We would like two tickets.']},
+{id:'familie',de:'Familie',en:'Family',tip:['Having things, and my / your','<table><tr><td>ich <b>habe</b></td><td>wir <b>haben</b></td></tr><tr><td>du <b>hast</b></td><td>ihr <b>habt</b></td></tr><tr><td>er / sie <b>hat</b></td><td>sie / Sie <b>haben</b></td></tr></table><p><b>mein</b> (my) and <b>dein</b> (your) add <b>-e</b> before <b class="die">die</b> words and plurals:</p><p><span class="der">mein Bruder</span>, <span class="das">mein Kind</span>, <span class="die">meine Schwester</span>, meine Kinder.</p>'],
+w:['die Mutter|mother|die Mütter','der Vater|father|die Väter','die Schwester|sister|die Schwestern','der Bruder|brother|die Brüder','das Kind|child|die Kinder','der Sohn|son|die Söhne','die Tochter|daughter|die Töchter','die Frau|woman, wife|die Frauen','der Mann|man, husband|die Männer','der Freund|friend (male)|die Freunde'],
+s:['Das ist mein Bruder.|This is my brother.','Meine Schwester heißt Lena.|My sister is called Lena.','Ich habe zwei Kinder.|I have two children.','Hast du Geschwister?|Do you have siblings?']},
+{id:'alltag',de:'Im Alltag',en:'Everyday verbs',tip:['One pattern for most verbs','<p>Take off <b>-en</b> and add the ending for the person:</p><table><tr><td>ich lern<b>e</b></td><td>wir lern<b>en</b></td></tr><tr><td>du lern<b>st</b></td><td>ihr lern<b>t</b></td></tr><tr><td>er / sie lern<b>t</b></td><td>sie / Sie lern<b>en</b></td></tr></table><p>Some common verbs change their vowel for du and er/sie: sprechen, du spr<b>i</b>chst; essen, du <b>i</b>sst.</p><p>There is no “I am learning”. <b>Ich lerne</b> covers both.</p>'],
+w:['haben|to have','machen|to do, to make','gehen|to go','kommen|to come','wohnen|to live (in a place)','lernen|to learn','arbeiten|to work','sprechen|to speak','essen|to eat','trinken|to drink'],
+s:['Wir lernen Deutsch.|We are learning German.','Ich wohne in Hamburg.|I live in Hamburg.','Sprichst du Englisch?|Do you speak English? (friendly)','Sie arbeitet in Köln.|She works in Cologne.']},
+{id:'stadt',de:'In der Stadt',en:'Finding your way',tip:['Endings that give away the gender','<p>You can often tell the article from the end of the word.</p><table><tr><td class="die">die</td><td>-ung, -heit, -keit, -schaft, -tion, and most in -e</td></tr><tr><td class="das">das</td><td>-chen, -lein, -um, -ment</td></tr><tr><td class="der">der</td><td>-ling, -ismus, and people or jobs in -er</td></tr></table><p>die Rechn<b>ung</b>, das Mäd<b>chen</b> (girl), der Lehr<b>er</b> (teacher). The endings -um, -ment, -e and -er have some exceptions.</p>'],
+w:['der Bahnhof|train station|die Bahnhöfe','die Straße|street|die Straßen','das Hotel|hotel|die Hotels','der Supermarkt|supermarket|die Supermärkte','die Toilette|toilet|die Toiletten','die Apotheke|pharmacy|die Apotheken','links|left','rechts|right (direction)','geradeaus|straight ahead','wo|where'],
+s:['Wo ist der Bahnhof?|Where is the train station?','Die Apotheke ist links.|The pharmacy is on the left.','Gehen Sie geradeaus.|Go straight ahead. (formal)','Gibt es hier ein Hotel?|Is there a hotel here?|Gibt es ein Hotel hier']},
+{id:'zeit',de:'Uhr und Woche',en:'Time and days',tip:['The verb always comes second','<p>In a statement, the verb is the second element. If you start with a time, the subject moves behind the verb.</p><table><tr><td>Ich</td><td><b>gehe</b></td><td>heute ins Kino.</td></tr><tr><td>Heute</td><td><b>gehe</b></td><td>ich ins Kino.</td></tr></table><p>Days: Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag, Sonntag. “On Monday” is <b>am Montag</b>.</p><p>Careful: <b>halb acht</b> is 7:30, half way <i>to</i> eight.</p>'],
+w:['heute|today','morgen|tomorrow','gestern|yesterday','jetzt|now','der Tag|day|die Tage','die Woche|week|die Wochen','die Stunde|hour|die Stunden','die Uhr|clock, watch|die Uhren','der Montag|Monday|die Montage','das Wochenende|weekend|die Wochenenden'],
+s:['Wie spät ist es?|What time is it?','Heute gehe ich ins Kino.|Today I am going to the cinema.','Morgen habe ich Zeit.|Tomorrow I have time.','Der Zug kommt um acht.|The train is coming at eight.']},
+{id:'reise',de:'Unterwegs',en:'Travel',tip:['Verbs that split in two','<p>Many verbs have a front part that jumps to the end of the sentence.</p><table><tr><td><b>ab</b>fahren</td><td>Der Zug fährt um neun <b>ab</b>.</td></tr><tr><td><b>an</b>kommen</td><td>Wir kommen heute <b>an</b>.</td></tr><tr><td><b>auf</b>stehen</td><td>Ich stehe um sieben <b>auf</b>.</td></tr></table><p>Listen to the last word: it can change the whole meaning.</p>'],
+w:['der Zug|train|die Züge','der Bus|bus|die Busse','das Auto|car|die Autos','das Flugzeug|aeroplane|die Flugzeuge','der Flughafen|airport|die Flughäfen','die Fahrkarte|ticket (for travel)|die Fahrkarten','das Gleis|platform, track|die Gleise','der Koffer|suitcase|die Koffer','abfahren|to depart','ankommen|to arrive'],
+s:['Ich brauche eine Fahrkarte.|I need a ticket.','Der Zug fährt um neun ab.|The train departs at nine.','Wann kommen wir an?|When do we arrive?','Mein Koffer ist weg.|My suitcase is gone.']},
+{id:'kauf',de:'Einkaufen',en:'Shopping',tip:['Two ways to say “not”','<p>Use <b>kein</b> for “no” or “not a” before a noun. It takes the same endings as ein.</p><p>Use <b>nicht</b> for everything else.</p><table><tr><td>Ich habe <b>kein</b> Geld.</td><td>I have no money.</td></tr><tr><td>Ich habe <b>keine</b> Tasche.</td><td>I don’t have a bag.</td></tr><tr><td>Das ist <b>nicht</b> teuer.</td><td>That is not expensive.</td></tr></table>'],
+w:['das Geld|money','der Preis|price|die Preise','das Geschäft|shop|die Geschäfte','die Größe|size|die Größen','die Tasche|bag|die Taschen','der Schuh|shoe|die Schuhe','teuer|expensive','billig|cheap','kaufen|to buy','bezahlen|to pay'],
+s:['Das ist zu teuer.|That is too expensive.','Ich suche eine Tasche.|I am looking for a bag.','Kann ich mit Karte bezahlen?|Can I pay by card?','Ich habe kein Geld.|I have no money.']},
+{id:'koennen',de:'Können, müssen',en:'Can, must, want',tip:['Helper verb second, action last','<p>With can, must, want and may, the second verb goes to the very end, unchanged.</p><table><tr><td>Ich <b>kann</b> Deutsch <b>sprechen</b>.</td><td>I can speak German.</td></tr><tr><td>Ich <b>muss</b> heute <b>arbeiten</b>.</td><td>I have to work today.</td></tr></table><p>ich and er/sie share one form with no ending: ich kann, er kann; ich will, sie will.</p><p>Careful: <b>ich will</b> means “I want”, not “I will”.</p>'],
+w:['können|can, to be able to','müssen|must, to have to','wollen|to want to','dürfen|may, to be allowed to','sollen|should, to be supposed to','helfen|to help','verstehen|to understand','langsam|slow, slowly','schnell|fast, quickly','vielleicht|maybe'],
+s:['Können Sie mir helfen?|Can you help me? (formal)','Ich verstehe das nicht.|I do not understand that.','Können Sie langsam sprechen?|Can you speak slowly? (formal)','Ich muss morgen arbeiten.|I have to work tomorrow.']},
+{id:'gestern',de:'Was war gestern?',en:'Talking about the past',tip:['One past tense for conversation','<p>Use <b>haben</b> plus a ge- word, which goes at the end.</p><table><tr><td>Ich <b>habe</b> Brot <b>gekauft</b>.</td><td>I bought bread.</td></tr><tr><td>Ich <b>habe</b> Pizza <b>gegessen</b>.</td><td>I ate pizza.</td></tr></table><p>Verbs of moving from A to B use <b>sein</b>: Ich <b>bin</b> nach Berlin <b>gefahren</b>.</p><p>For “was” and “had”, just say <b>war</b> and <b>hatte</b>.</p>'],
+w:['gemacht|done, made','gekauft|bought','gesehen|seen','gegessen|eaten','getrunken|drunk (from “to drink”)','gegangen|gone','gefahren|driven, travelled','gekommen|come (past form)','ich war|I was','ich hatte|I had'],
+s:['Ich habe Pizza gegessen.|I ate pizza.','Wir sind nach Berlin gefahren.|We travelled to Berlin.','Was hast du gestern gemacht?|What did you do yesterday?','Ich war gestern müde.|I was tired yesterday.|Ich war müde gestern']}];
+const SOUNDS=[['ei','like “eye”','drei','three'],['ie','like “ee” in see','vier','four'],['eu, äu','like “oy” in boy','neun','nine'],['ch after a, o, u','a soft rasp at the back of the throat','acht','eight'],['ch after e, i','like the h in “huge”, whispered','ich','I'],['sch','like “sh”','Schuh','shoe'],['sp, st at the start','“shp”, “sht”','Straße','street'],['w','like English v','Wasser','water'],['v','usually like f','Vater','father'],['z','like “ts” in cats','zehn','ten'],['j','like y in yes','ja','yes'],['s before a vowel','like English z','sieben','seven'],['ß','a sharp s, never b','heißen','to be called'],['ä','like “e” in bed, held longer when the vowel is long','spät','late'],['ö','say “ay” with rounded lips','schön','beautiful'],['ü','say “ee” with rounded lips','müde','tired'],['final b, d, g','harden to p, t, k','Tag','day'],['final e','always spoken, like “a” in sofa','danke','thank you']];
+const W=[],ID={};
+for(const l of L){l.w=l.w.map((x,i)=>{const[de,en,pl]=x.split('|'),m=de.match(/^(der|die|das) (.+)/),o={id:l.id+'-'+i,l:l.id,de,en,pl,g:m?.[1],n:m?.[2]};W.push(o);return ID[o.id]=o});
+ l.s=l.s.map((x,i)=>{const[de,en,alt]=x.split('|');return ID['s:'+l.id+'-'+i]={id:'s:'+l.id+'-'+i,de,en,alt}})}
+const TILES=[...new Set(L.flatMap(l=>l.s.flatMap(s=>words(s.de))))];
+
+// ---------- Helpers ----------
+const $=s=>document.querySelector(s),app=$('#app');
+function words(s){return s.replace(/[.,?!]/g,'').split(' ')}
+const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const day=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};
+const norm=s=>s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};
+const col=o=>o.g?`<span class="${o.g}">${o.g}</span> ${o.n}`:o.de;
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>';
+const say=(t,big)=>`<button class="say ${big||''}" data-a="say" data-v="${t}" aria-label="Hear ${t}">${SPK}</button>`;
+
+// ---------- Progress: spaced repetition, merged between this browser and the account ----------
+const GAP=[0,1,3,7,16,35,80],KEY='german-road-trip';
+const blank=()=>({r:0,it:{},done:{},days:{}});
+let P=blank(),where='Progress is saved in this browser.';
+try{P={...P,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const merge=(a,b)=>{if((a.r||0)!==(b.r||0))return (a.r||0)>(b.r||0)?a:b;
+ const o={r:a.r||0,it:{...a.it},done:{...b.done,...a.done},days:{...a.days}};
+ for(const k in b.it||{})if(!o.it[k]||b.it[k].t>o.it[k].t)o.it[k]=b.it[k];
+ for(const k in b.days||{})o.days[k]=Math.max(o.days[k]||0,b.days[k]);return o};
+const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
+let ref=null,remote=null,busy=false,tm;
+const push=async()=>{if(!ref||remote===null||busy||canon(P)===remote)return;busy=true;const c=canon(P);
+ try{await ref.set(JSON.parse(c));remote=c;where='Progress is saved to your account.'}catch{where='Could not reach your account. Progress is saved in this browser.'}
+ busy=false;if(remote===c&&canon(P)!==c)save()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}clearTimeout(tm);tm=setTimeout(push,800)};
+const grade=(id,ok)=>{const t=day(),x=P.it[id];let b=x?x.b:0;
+ if(!ok)b=0;else if(!x||x.d<=t)b=Math.min(b+1,GAP.length-1);else return;
+ P.it[id]={b,d:t+GAP[b],t:Date.now()}};
+const due=()=>W.filter(w=>P.it[w.id]?.d<=day());
+const seen=()=>W.filter(w=>P.it[w.id]);
+const streak=()=>{let d=day(),n=0;if(!P.days[d])d--;while(P.days[d]){n++;d--}return n};
+
+// ---------- Sound: a German browser voice, else Claude's voice ----------
+let tts=null,snd=true,voice=null;
+try{snd=localStorage.getItem(KEY+'-snd')!=='0'}catch{}
+const getV=()=>{try{const v=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));voice=v.find(v=>/google|natural|premium|enhanced/i.test(v.name))||v.find(v=>/de.DE/i.test(v.lang))||v[0]||null}catch{}mark()};
+const can=()=>!!(voice||tts);
+function mark(){document.body.classList.toggle('mute',!can())}
+const speak=(t,rate=.9)=>{if(voice){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=voice;u.lang=voice.lang;u.rate=rate;speechSynthesis.speak(u)}
+ else if(tts)tts.speak(t,{rate:Math.max(.7,rate)}).catch(e=>{if(e?.code==='not_granted'){tts=null;mark()}})};
+const auto=t=>{if(snd)speak(t)};
+getV();try{speechSynthesis.addEventListener('voiceschanged',getV)}catch{}
+
+// ---------- Building a session ----------
+let S=null,view='home',find='',gen='';
+const pickOpts=(w,f)=>{const o=[w],used=new Set([norm(w.de),w.en]);
+ for(const c of [...shuf(W.filter(x=>x.l===w.l)),...shuf(W)]){if(o.length>3)break;if(used.has(norm(c.de))||used.has(c.en))continue;used.add(norm(c.de)).add(c.en);o.push(c)}
+ return shuf(o).map(x=>x.id)};
+const mk=(t,id)=>{const o=ID[id];if(t==='listen'&&!can())t='pick';if(t==='art'&&!o.g)t='type';
+ if(t==='build'){const ws=words(o.de);return{t,id,o:shuf([...ws,...shuf(TILES.filter(x=>!ws.some(y=>norm(y)===norm(x)))).slice(0,2)])}}
+ return['mc','pick','listen'].includes(t)?{t,id,o:pickOpts(o)}:{t,id}};
+const start=(kind,l,q)=>{const left={};q.forEach(x=>{if(x.t!=='tip'&&x.t!=='intro')left[x.id]=(left[x.id]||0)+1});
+ S={kind,l,q,i:0,left,miss:{},right:0,n:0,a:null,put:[],draft:''};show(true)};
+const lesson=id=>{const l=L.find(x=>x.id===id),q=[];
+ for(const part of [l.w.slice(0,5),l.w.slice(5)]){part.forEach(w=>q.push(mk('intro',w.id)));shuf(part).forEach((w,i)=>q.push(mk(i%2?'listen':'mc',w.id)))}
+ q.push({t:'tip',id});
+ shuf(l.w).forEach((w,i)=>q.push(mk(w.g&&i%2?'art':i%3?'type':'pick',w.id)));
+ l.s.forEach(s=>q.push(mk('build',s.id)));start('lesson',id,q)};
+const review=()=>start('review','',shuf(due()).slice(0,20).map(w=>{const b=P.it[w.id].b;return mk(b>2?'type':b>1?(Math.random()<.5?'listen':'type'):(Math.random()<.5?'mc':'pick'),w.id)}));
+const drill=k=>{let p=seen();if(k==='art')p=p.filter(w=>w.g);if(p.length<8)p=W.filter(w=>k==='art'?w.g:L.slice(0,3).some(l=>l.id===w.l));
+ if(k==='build'){let s=L.filter(l=>P.done[l.id]).flatMap(l=>l.s);if(!s.length)s=L[0].s.concat(L[1].s);p=s}
+ start('drill',k,shuf(p).slice(0,12).map(w=>mk(k,w.id)))};
+const answer=(ok,given,note)=>{const q=S.q[S.i];S.a={ok,given,note};S.n++;if(ok)S.right++;else{S.miss[q.id]=1;S.q.push(mk(q.t,q.id));S.left[q.id]++}
+ if(!--S.left[q.id]&&!q.id.startsWith('s:'))grade(q.id,!S.miss[q.id]);
+ const d=day();P.days[d]=(P.days[d]||0)+1;save();show();auto(ID[q.id].de)};
+const next=()=>{S.i++;S.a=null;S.put=[];S.draft='';if(S.i>=S.q.length&&S.kind==='lesson'&&!P.done[S.l]){P.done[S.l]=Date.now();save()}show(true)};
+const checkType=v=>{const w=ID[S.q[S.i].id],a=norm(v),b=norm(w.de);if(!a)return;S.draft=v;if(a===b)return answer(true,v);
+ if(w.g){const m=a.match(/^(der|die|das) (.+)/),n=norm(w.n);if(!m)return answer(false,v,a===n?'Right word, but it needs its article.':'');
+  if(m[1]!==w.g)return answer(false,v,m[2]===n?'Right word, wrong article.':'');
+  return n.length>4&&lev(m[2],n)<2?answer(true,v,'Check the spelling:'):answer(false,v)}
+ b.length>5&&lev(a,b)<2?answer(true,v,'Check the spelling:'):answer(false,v)};
+const checkBuild=()=>{const q=S.q[S.i],o=ID[q.id],v=norm(S.put.map(i=>q.o[i]).join(' '));answer(v===norm(o.de)||!!o.alt&&v===norm(o.alt),v)};
+
+// ---------- Screens ----------
+const SCENE=`<svg viewBox="0 0 1200 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="930" cy="95" r="44" fill="light-dark(#fff3b8,#f3f0da)"/><g fill="light-dark(#fff,#5b6da1)" opacity=".85"><path d="M150 120a30 30 0 0 1 56-14 26 26 0 0 1 44 14 18 18 0 0 1 0 34H150a17 17 0 0 1 0-34z"/><path d="M760 70a22 22 0 0 1 42-10 19 19 0 0 1 32 10 13 13 0 0 1 0 25h-74a12 12 0 0 1 0-25z"/></g>
+<path fill="var(--far)" d="M0 290C130 200 240 210 370 275S640 190 800 250s260-60 400 10v220H0z"/>
+<g><path fill="light-dark(#fffaf0,#a99f92)" d="M205 262h54v62h-54zM275 280h48v44h-48zM150 284h44v40h-44z"/><path fill="light-dark(#c24b32,#74342f)" d="M197 264l35-42 35 42zM268 282l31-34 31 34zM143 286l29-32 29 32z"/><path fill="none" stroke="#5a3a28" stroke-width="4" d="M207 264v60M257 264v60M205 292h54M209 322l23-30 23 30M232 264v28M277 302h46M299 282v42"/>
+<path fill="light-dark(#fffaf0,#a99f92)" d="M880 200h36v120h-36zM916 258h84v62h-84z"/><path fill="light-dark(#d9d1c0,#837a70)" d="M903 200h13v120h-13z"/><path fill="light-dark(#3f7f78,#2b524f)" d="M876 202c0-22 14-22 14-36 0-9 8-10 8-24 0 14 8 15 8 24 0 14 14 14 14 36z"/><path fill="light-dark(#c24b32,#74342f)" d="M912 260l16-34h64l16 34z"/><circle cx="894" cy="224" r="8" fill="#ffcf0d"/><path fill="light-dark(#5b7f9b,#ffd76a)" d="M934 276h12v24h-12zM958 276h12v24h-12zM982 276h10v24h-10z"/></g>
+<path fill="var(--mid)" d="M0 330c200-50 400-20 600-14s420-40 600 0v164H0z"/><path fill="var(--near)" d="M0 400c260-50 420-30 600-26s400-20 600 24v82H0z"/>
+<path fill="var(--road)" d="M585 322h30L960 480H240z"/><path fill="#fff" d="M598 334h4l3 20h-10zM594 368h12l5 30h-22zM586 416h28l12 64h-52z"/>
+<g fill="light-dark(#2f6b36,#10231f)"><path d="M70 262l34 72H86l30 62H24l30-62H36zM1110 246l38 80h-20l34 70h-104l34-70h-20z"/></g></svg>`;
+const head=()=>`<header><div class="w"><b>German road trip</b><nav>${[['home','Lessons'],['practice','Practice'],['words','Words'],['sounds','Sounds']].map(([k,t])=>`<a href="#${k}" ${view===k?'aria-current="page"':''}>${t}</a>`).join('')}</nav><claude-share></claude-share></div></header>`;
+const V={
+home(){const n=L.find(l=>!P.done[l.id]),d=due().length,s=streak(),k=seen().length;
+ return `<section id="hero">${SCENE}<div class="w"><div class="post"><div class="sign">${n?`<h1>${n.de}</h1><small>${n.en}: 10 words, 4 sentences, about 8 minutes</small><button class="btn" data-a="lesson" data-v="${n.id}">Start this lesson</button>`:`<h1>Geschafft!</h1><small>All 12 lessons done. Keep the words with reviews.</small><button class="btn" data-a="go" data-v="practice">Go to practice</button>`}</div></div></div></section>
+ <section class="stats"><div class="w"><span><strong>${k}</strong>of ${W.length} words met</span><span><strong>${s}</strong>day${s===1?'':'s'} in a row</span><span><strong>${d}</strong>to review now</span>${d?'<button class="btn b" data-a="review">Review first</button>':''}</div></section>
+ <section class="road"><div class="w"><h2>Your route</h2><p>Drive it in order, or jump to what you need. A red stripe means you’ve left that town.</p><div class="lanes">${L.map(l=>`<button class="sign ${P.done[l.id]?'done':''}" lang="de" data-a="lesson" data-v="${l.id}">${l.de}<small lang="en">${l.en}${P.done[l.id]?' (done)':''}</small></button>`).join('')}</div></div></section>
+ <footer><div class="w"><span id="where">${where}</span><button class="lk" data-a="reset">${resetting?'Tap again to erase all progress':'Reset progress'}</button></div></footer>`},
+practice(){const d=due().length,r=(h,p,a,v,x)=>`<div><div><h3>${h}</h3><p>${p}</p></div><button class="btn ${a==='review'?'b':'p'}" data-a="${a}" data-v="${v||''}" ${x?'disabled':''} aria-label="Start: ${h}">Start</button></div>`;
+ return `<main class="w page"><h2>Practice</h2><p>Reviews bring each word back just before you’d forget it: after 1, 3, 7, 16, 35 and 80 days. A missed word starts again. The drills use words you’ve met, or the first lessons if you’re new.</p><div class="rows">${r(d?`Review ${d} word${d>1?'s':''}`:'No reviews due',d?'The fastest way to make words stick. Do this first every day.':'Take a lesson, or come back tomorrow.','review','',!d)}${r('der, die or das','Pick the article for 12 nouns.','drill','art')}${can()?r('Listening','Hear a word and find it.','drill','listen'):''}${r('Writing','Type the German from memory.','drill','type')}${r('Sentence building','Put the words in the right order.','drill','build')}</div></main>`},
+words(){return `<main class="w page"><h2>Words</h2><p>Every word in the course. Nouns show their article in colour.</p><input type="search" id="find" placeholder="Search German or English" aria-label="Search words"><div class="chips">${[['','All'],['der','der'],['die','die'],['das','das']].map(([k,t])=>`<button class="chip ${k}" data-a="gen" data-v="${k}" aria-pressed="${gen===k}">${t}</button>`).join('')}</div><div class="rows" id="list"></div></main>`},
+sounds(){return `<main class="w page"><h2>Sounds</h2><p>German is spelled almost exactly as it sounds. Learn these and you can read any word aloud.</p><div class="rows">${SOUNDS.map(([a,b,c,d])=>`<div><div><h3>${a}</h3><p>${b}</p></div><div><b lang="de">${c}</b><p>${d}</p></div>${say(c)}</div>`).join('')}</div></main>`}};
+const list=()=>{const f=norm(find),e=find.trim().toLowerCase(),r=W.filter(w=>(!gen||w.g===gen)&&(!e||f&&norm(w.de).includes(f)||w.en.toLowerCase().includes(e)));
+ $('#list').innerHTML=r.map(w=>`<div>${say(w.de)}<div><b lang="de">${col(w)}</b><p>${w.en}${w.pl?`, plural: ${w.pl}`:''}</p></div><span class="lv">${P.it[w.id]?['Learning','Learning','Familiar','Familiar','Strong','Strong','Known'][P.it[w.id].b]:'New'}</span></div>`).join('')||'<p style="padding:20px 0">No word matches. Try a shorter search.</p>'};
+const opts=(q,f)=>`<div class="opts">${q.o.map((id,i)=>`<button class="opt ${S.a?(id===q.id?'r':id===S.a.given?'x':''):''}" data-a="opt" data-v="${id}" ${S.a?'disabled':''}><kbd>${i+1}</kbd>${f(ID[id])}</button>`).join('')}</div>`;
+const Q={
+intro:(q,o)=>`<p>New word</p><div class="ln">${say(o.de)}<div class="big" lang="de">${col(o)}</div></div><p class="mid">${o.en}</p>${o.pl?`<p style="margin-top:12px;color:var(--soft)">Plural: ${o.pl}</p>`:''}<button class="btn b" id="go" data-a="next" style="margin-top:28px">Got it</button>`,
+tip:q=>{const t=L.find(l=>l.id===q.id).tip;return `<div class="tip"><h2>${t[0]}</h2>${t[1]}</div><button class="btn b" id="go" data-a="next" style="margin-top:22px">Continue</button>`},
+mc:(q,o)=>`<p>What does this mean?</p><div class="ln">${say(o.de)}<div class="big" lang="de">${col(o)}</div></div>${opts(q,x=>x.en)}`,
+pick:(q,o)=>`<p>How do you say this in German?</p><div class="ln"><div class="big">${o.en}</div></div>${opts(q,x=>col(x))}`,
+listen:(q,o)=>`<p>What do you hear?</p><div class="ln"><button class="say big" data-a="say" data-v="${o.de}" aria-label="Play the word">${SPK}</button><button class="btn p" data-a="slow" data-v="${o.de}">Slower</button></div>${opts(q,x=>col(x))}`,
+art:(q,o)=>`<p>Which article?</p><div class="ln"><div class="big" lang="de">${o.n}</div></div><p class="mid" style="margin:-10px 0 22px">${o.en}</p><div class="opts three">${['der','die','das'].map(g=>`<button class="opt ${g} ${S.a?(g===o.g?'r':g===S.a.given?'x':''):''}" data-a="art" data-v="${g}" ${S.a?'disabled':''}>${g}</button>`).join('')}</div>`,
+type:(q,o)=>`<p>Type it in German${o.g?', with its article':''}</p><div class="ln"><div class="big">${o.en}</div></div><form id="tf"><input type="text" id="answer" aria-label="Your answer in German" lang="de" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" ${S.a?'disabled':''}>${S.a?'':`<div class="chips">${[...'äöüß'].map(c=>`<button type="button" class="chip" data-a="ch" data-v="${c}">${c}</button>`).join('')}</div><button class="btn b">Check</button> <button type="button" class="btn p" data-a="idk">I don’t know</button>`}</form>`,
+build:(q,o)=>`<p>Build the sentence. Two words are extra.</p><p class="mid" style="margin-bottom:16px">${o.en}</p><div class="slot" lang="de" aria-label="Your sentence">${S.put.map((i,n)=>`<button class="chip" data-a="un" data-v="${n}" ${S.a?'disabled':''}>${q.o[i]}</button>`).join('')}</div><div class="tiles" lang="de">${q.o.map((x,i)=>`<button class="chip ${S.put.includes(i)?'used':''}" data-a="put" data-v="${i}" ${S.a?'disabled':''}>${x}</button>`).join('')}</div>${S.a?'':`<button class="btn b" data-a="chk" ${S.put.length?'':'disabled'}>Check</button>`}`};
+const ses=()=>{const q=S.q[S.i];
+ if(!q){const l=L.find(x=>x.id===S.l),n=L.find(x=>!P.done[x.id]),m=Object.keys(S.miss).map(k=>ID[k]),d=due().length;
+  return `<main id="ses"><span></span><div class="w q finish">${l?`<div class="sign end">${l.de}<small>${l.en}</small></div>`:''}<h2>${l?'You’ve left town':'Session done'}</h2><p style="margin-top:10px">${S.right} of ${S.n} answers right.${l?' These words come back for review tomorrow.':''}</p>${m.length?`<p style="margin-top:12px">Worth another look: <b lang="de">${m.map(x=>x.de).join(' · ')}</b></p>`:''}${l&&n?`<button class="btn b" data-a="lesson" data-v="${n.id}">Next: ${n.de}</button>`:d?`<button class="btn b" data-a="review">Review ${d} word${d>1?'s':''}</button>`:''}<button class="btn p" data-a="quit">Back to the route</button></div><span></span></main>`}
+ const o=ID[q.id];
+ return `<main id="ses"><div class="w top"><button class="btn p" data-a="quit">Leave</button><div class="bar" role="progressbar" aria-label="Session progress" aria-valuenow="${Math.round(S.i/S.q.length*100)}"><svg viewBox="0 0 44 24" style="left:calc(24px + (100% - 48px)*${S.i/S.q.length})"><path d="M3 17v-5l7-2 5-6h13l7 6 6 2v5z" fill="#ffcf0d" stroke="#15171a" stroke-width="1.5"/><path d="M14 10l3-4h4v4zM23 6h4l5 4h-9z" fill="#bfe3f5"/><circle cx="12" cy="18" r="4" fill="#15171a" stroke="#fff"/><circle cx="32" cy="18" r="4" fill="#15171a" stroke="#fff"/></svg></div>${can()?`<button class="btn p" data-a="snd" aria-pressed="${snd}">Sound ${snd?'on':'off'}</button>`:''}</div><div class="w q">${Q[q.t](q,o)}</div>
+ <div class="fb ${S.a&&!S.a.ok?'x':''}" aria-live="polite">${S.a?`<div class="w"><div><strong>${S.a.ok?'Richtig!':'Not quite'}</strong><br>${S.a.note?S.a.note+' ':''}<b lang="de">${col(o)}</b>: ${o.en}</div>${say(o.de)}<button class="btn" id="go" data-a="next">Continue</button></div>`:''}</div></main>`};
+let resetting=false;
+function show(fresh){
+ if(S){const old=$('.bar svg')?.style.left;app.innerHTML=ses();const c=$('.bar svg');if(c&&old){const to=c.style.left;c.style.left=old;c.getBoundingClientRect();c.style.left=to}
+  const q=S.q[S.i],i=$('#answer');if(i)i.value=S.draft;if(fresh)scrollTo(0,0);
+  if($('#go'))$('#go').focus({preventScroll:!S.a});else if(i&&fresh)i.focus();
+  if(fresh&&q&&!S.a){if(q.t==='intro')auto(ID[q.id].de);if(q.t==='listen')speak(ID[q.id].de)}
+ }else{app.innerHTML=head()+V[view]();if(view==='words'){$('#find').value=find;list()}if(fresh)scrollTo(0,0)}}
+const A={
+lesson,review,drill,next,say:v=>speak(v),slow:v=>speak(v,.6),
+go:v=>{location.hash=v},quit:()=>{S=null;show(true)},
+gen:v=>{gen=v;show()},
+opt:v=>answer(v===S.q[S.i].id,v),art:v=>answer(v===ID[S.q[S.i].id].g,v),idk:()=>answer(false,''),
+ch:v=>{const i=$('#answer');i.setRangeText(v,i.selectionStart,i.selectionEnd,'end');S.draft=i.value;i.focus()},
+put:v=>{S.put.push(+v);show();$('[data-a=put]:not(.used)')?.focus({preventScroll:true})},un:v=>{S.put.splice(+v,1);show()},chk:checkBuild,
+snd:()=>{snd=!snd;try{localStorage.setItem(KEY+'-snd',snd?'1':'0')}catch{}const b=$('[data-a=snd]');b.textContent='Sound '+(snd?'on':'off');b.setAttribute('aria-pressed',snd)},
+reset:()=>{if(resetting){P={...blank(),r:Date.now()};save()}resetting=!resetting;const y=scrollY;show();scrollTo(0,y);if(resetting)setTimeout(()=>{if(resetting){resetting=false;const b=$('[data-a=reset]');if(b)b.textContent='Reset progress'}},5000)}};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v)});
+app.addEventListener('submit',e=>{e.preventDefault();if(S&&!S.a)checkType($('#answer').value)});
+app.addEventListener('input',e=>{if(e.target.id==='find'){find=e.target.value;list()}if(e.target.id==='answer')S.draft=e.target.value});
+addEventListener('keydown',e=>{if(S&&!S.a&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.target.tagName!=='INPUT'&&/^[1-4]$/.test(e.key))document.querySelectorAll('.opt')[e.key-1]?.click()});
+const route=()=>{const h=location.hash.slice(1);view=V[h]?h:'home'};
+addEventListener('hashchange',()=>{route();S=null;show(true)});
+const boot=d=>{route();if(d?.S&&d.S.q.every(q=>q.t==='tip'||ID[q.id]))S=d.S;if(d){find=d.find||'';gen=d.gen||''}show()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,find,gen}));
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+// Account storage and Claude's voice, when the page runs on claude.ai
+(async()=>{const c=window.claude;if(!c?.use)return;
+ c.use('tts').then(t=>{tts=t;mark();if(t&&!S&&view==='practice')show()}).catch(()=>{});
+ try{const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
+  ref=db.doc('data/users/'+id+'/progress');
+  ref.onSnapshot(s=>{const r=s.exists?JSON.parse(JSON.stringify(s.data())):null;const was=canon(P);if(r)P=merge(P,{...blank(),...r});
+   if(!s.metadata?.fromCache){remote=r?canon(r):'';where='Progress is saved to your account.'}
+   try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}
+   if(!S&&was!==canon(P)&&view!=='words')show();const w=$('#where');if(w)w.textContent=where;push()},()=>{ref=null;where='Could not reach your account. Progress is saved in this browser.';const w=$('#where');if(w)w.textContent=where})
+ }catch{}})();
+}
+</script></body></html>
