@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>German road trip</title>
-<meta name="claude:search" content="An interactive German course for beginners, similar to Duolingo or Anki. Twelve short lessons teach 120 words, 48 sentences and the core grammar through listening, typing, der/die/das and sentence-building exercises, and spaced repetition schedules reviews. Lessons look like yellow German town signs along a road, struck through in red when finished.">
+<meta name="claude:search" content="An interactive German course for beginners, similar to Duolingo or Anki. Twelve short lessons teach 120 words, 48 sentences and the core grammar through listening, typing, der/die/das and sentence-building exercises, checks spoken German through the microphone, and spaced repetition schedules reviews. Lessons look like yellow German town signs along a road, struck through in red when finished.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15181c);--ink:light-dark(#15171a,#f1f2f3);--soft:light-dark(#5a6068,#aab0b8);--line:light-dark(#d3d6da,#3b4149);--card:light-dark(#fff,#1f2429);--sign:#ffcf0d;--road:light-dark(#454a51,#24282d);--sky1:light-dark(#8fd0f2,#101d3f);--sky2:light-dark(#e6f5fb,#3f5287);--far:light-dark(#a3cdb7,#2b3f66);--mid:light-dark(#79b56b,#20403f);--near:light-dark(#4f9547,#18302b);--der:light-dark(#0a55b8,#7db4ff);--die:light-dark(#c4161c,#ff8d8a);--das:light-dark(#19733c,#6fd295);--ok:light-dark(#dff3e4,#17382a);--no:light-dark(#fde4e2,#4a2022)}
@@ -76,6 +76,10 @@ footer{padding-block:20px 40px;color:var(--soft);font-size:15px}footer .w{displa
 .fb .w{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding-block:18px}.fb .w>div{flex:1 1 220px}.fb strong{font-size:20px}
 table{border-collapse:collapse;margin:18px 0;width:100%}td,th{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
 .tip p{margin-top:12px}
+.mic{margin-top:26px;border-top:1px solid var(--line);padding-top:20px}.mic .btn{display:inline-flex;align-items:center;gap:10px}.mic .btn svg{width:22px;height:22px}
+.mic .on{background:#c4161c;color:#fff;border-color:#c4161c}.mic p{margin-top:12px}.mic .res{font:700 30px/1.2 "Barlow Semi Condensed",sans-serif}
+.w1{color:var(--das)}.w2{color:light-dark(#8a5a00,#ffcf6b);text-decoration:underline dotted;text-underline-offset:5px}.w3{color:var(--die);text-decoration:underline wavy;text-underline-offset:5px}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px;max-width:360px}.meter i{display:block;height:100%;background:var(--das)}
 .finish{text-align:center}.finish .sign{max-width:420px;margin:0 auto 26px;padding:26px 16px;font-size:36px}
 .finish .btn{margin:22px 5px 0}
 @media(max-width:560px){header b{width:100%;margin-bottom:-6px}nav a:first-child{padding-left:0}.stats .btn{margin:0;width:100%}#hero .w{min-height:400px}.lanes{gap:18px 34px}}
@@ -142,11 +146,12 @@ const say=(t,big)=>`<button class="say ${big||''}" data-a="say" data-v="${t}" ar
 
 // ---------- Progress: spaced repetition, merged between this browser and the account ----------
 const GAP=[0,1,3,7,16,35,80],KEY='german-road-trip';
-const blank=()=>({r:0,it:{},done:{},days:{}});
+const blank=()=>({r:0,it:{},done:{},days:{},sp:{}});
 let P=blank(),where='Progress is saved in this browser.';
 try{P={...P,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 const merge=(a,b)=>{if((a.r||0)!==(b.r||0))return (a.r||0)>(b.r||0)?a:b;
- const o={r:a.r||0,it:{...a.it},done:{...b.done,...a.done},days:{...a.days}};
+ const o={r:a.r||0,it:{...a.it},done:{...b.done,...a.done},days:{...a.days},sp:{...a.sp}};
+ for(const k in b.sp||{})o.sp[k]=Math.max(o.sp[k]||0,b.sp[k]);
  for(const k in b.it||{})if(!o.it[k]||b.it[k].t>o.it[k].t)o.it[k]=b.it[k];
  for(const k in b.days||{})o.days[k]=Math.max(o.days[k]||0,b.days[k]);return o};
 const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
@@ -173,29 +178,82 @@ const speak=(t,rate=.9)=>{if(voice){speechSynthesis.cancel();const u=new SpeechS
 const auto=t=>{if(snd)speak(t)};
 getV();try{speechSynthesis.addEventListener('voiceschanged',getV)}catch{}
 
+// ---------- Speaking: German speech recognition, else Claude's dictation ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let srOff=!SR,dict=null,dictOff=false,M=null; // M: {id, st:'on'|'done'|'none'|'off', live, heard, parts, score}
+let stopMic=()=>{};
+const micOK=()=>!srOff||!!dict&&!dictOff;
+const NUM=['null','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn','zwanzig'];
+const heardWords=t=>norm(t.replace(/€/g,' Euro ').replace(/\d+/g,n=>' '+(NUM[+n]||n)+' ')).split(' ').filter(Boolean);
+// Compares the target with what was heard, word by word and in order.
+const judge=(target,text)=>{const raw=words(target),t=raw.map(norm),h=heardWords(text),sim=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length);
+ let sc;if(t.join('')===h.join(''))sc=t.map(()=>1);
+ else{const n=t.length,m=h.length,D=Array.from({length:n+1},()=>Array(m+1).fill(0));
+  const g=(i,j)=>{const x=sim(t[i],h[j]);return x<.4?0:x*t[i].length};
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=Math.max(D[i-1][j],D[i][j-1],D[i-1][j-1]+g(i-1,j-1));
+  sc=t.map(()=>0);let i=n,j=m;while(i&&j){if(D[i][j]===D[i-1][j])i--;else if(D[i][j]===D[i][j-1])j--;else{sc[i-1]=sim(t[i-1],h[j-1]);i--;j--}}}
+ const len=t.reduce((a,x)=>a+x.length,0);
+ return{heard:text.trim(),parts:raw.map((x,i)=>[x,sc[i]>.99?1:sc[i]>=.5?2:3]),score:Math.round(sc.reduce((a,x,i)=>a+x*t[i].length,0)/len*100)}};
+const quiet=()=>{try{speechSynthesis.cancel()}catch{}try{tts?.stop()?.catch?.(()=>{})}catch{}};
+const heard=(id,texts)=>{const c=texts.filter(t=>t.trim()).map(t=>judge(ID[id].de,t)).sort((a,b)=>b.score-a.score)[0];
+ if(!c){M={id,st:'none'};return drawMic()}
+ M={id,st:'done',...c};P.sp[id]=Math.max(P.sp[id]||0,c.score);
+ if(S){S.said[id]=Math.max(S.said[id]||0,c.score);S.last={id,...c}}
+ const d=day();P.days[d]=(P.days[d]||0)+1;save();drawMic()};
+const listenSR=id=>{const rec=new SR();let got=null,err='',live=true;rec.lang='de-DE';rec.interimResults=true;rec.maxAlternatives=5;
+ const mine=()=>live&&M?.id===id&&M.st==='on';
+ rec.onresult=e=>{const x=e.results[e.results.length-1],a=[...x].map(y=>y.transcript);if(x.isFinal)got=a;else if(mine()){M.live=a[0];got=[a[0]];drawMic()}};
+ rec.onerror=e=>{err=e.error};
+ rec.onend=()=>{if(!mine())return;live=false;
+  if(err==='not-allowed'||err==='service-not-allowed'||err==='language-not-supported'||err==='audio-capture'){srOff=true;M={id,st:'off',why:err};return drawMic()}
+  if(err==='network'&&!got){M={id,st:'none',net:1};return drawMic()}
+  heard(id,got||[])};
+ stopMic=drop=>{if(drop)live=false;try{drop?rec.abort():rec.stop()}catch{}};
+ try{rec.start()}catch{live=false;M={id,st:'none'};drawMic()}};
+const listenDict=id=>{let txt='',part='',live=true,tm;const fin=drop=>{if(!live)return;live=false;clearTimeout(tm);clearTimeout(cap);off.forEach(f=>typeof f==='function'&&f());
+  if(drop){dict.stop().catch(()=>{});return}heard(id,[txt||part])};
+ const off=[dict.onPartial(({text})=>{if(live){part=text;M.live=txt+' '+text;drawMic();clearTimeout(tm);tm=setTimeout(end,2500)}}),
+  dict.onFinal(({text})=>{if(live){txt+=' '+text;M.live=txt;drawMic();clearTimeout(tm);tm=setTimeout(end,1200)}})];
+ const end=()=>{const wait=setTimeout(fin,3000);dict.stop().catch(()=>{}).then(()=>{clearTimeout(wait);fin()})},cap=setTimeout(end,10000);
+ stopMic=drop=>drop?fin(true):end();
+ dict.start().catch(e=>{if(!live)return;live=false;clearTimeout(cap);off.forEach(f=>typeof f==='function'&&f());if(e?.code==='not_granted')dictOff=true;M={id,st:e?.code==='not_granted'?'off':'none'};drawMic()})};
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const micHTML=id=>{const m=M?.id===id?M:null,on=m?.st==='on';if(!m&&!micOK())return'';
+ const b=micOK()?`<button class="btn ${on?'on':'p'}" id="mic" data-a="mic" data-v="${id}">${MIC}${on?'Listening. Tap when done':m?.st==='done'||m?.st==='none'?'Try again':'Say it'}</button>`:'';
+ let t='';if(on)t=`<p>${m.live?esc(m.live):'Say it out loud now.'}</p>`;
+ else if(m?.st==='none')t=`<p>${m.net?'The speech service could not be reached. Check your connection.':'I didn’t catch that. Move closer to the mic and speak a little louder.'}</p>`;
+ else if(m?.st==='off')t=`<p>${micOK()?'That way of listening is not available here. Tap Say it to use Claude’s dictation instead.':m.why==='audio-capture'?'No microphone was found. Speaking steps will be skipped.':'The microphone is not available here. Allow it for this page in your browser, then reload. Until then, speaking steps are skipped.'}</p>`;
+ else if(m)t=`<p class="res" lang="de">${m.parts.map(([w,k])=>`<span class="w${k}">${w}</span>`).join(' ')}</p><div class="meter"><i style="width:${m.score}%"></i></div><p><b>${m.score}% understood.</b> ${m.score>=95?'Clear. A German speaker would get that.':m.score>=60?'Close. Listen again and copy the underlined part.':'Not clear yet. Play it slowly, then try again.'}</p><p>Heard: <span lang="de">${esc(m.heard)}</span></p>`;
+ return b+`<div aria-live="polite">${t}</div>`};
+function drawMic(){const e=$('#micbox');if(!e)return;const f=document.activeElement?.id==='mic';e.innerHTML=micHTML(e.dataset.id);if(f)$('#mic')?.focus({preventScroll:true});const g=$('#go');if(g&&S?.q[S.i]?.t==='speak')g.textContent=M?.st==='done'||!micOK()?'Continue':'Skip'}
+const micbox=id=>`<div class="mic" id="micbox" data-id="${id}">${micHTML(id)}</div>`;
+
 // ---------- Building a session ----------
 let S=null,view='home',find='',gen='';
 const pickOpts=(w,f)=>{const o=[w],used=new Set([norm(w.de),w.en]);
  for(const c of [...shuf(W.filter(x=>x.l===w.l)),...shuf(W)]){if(o.length>3)break;if(used.has(norm(c.de))||used.has(c.en))continue;used.add(norm(c.de)).add(c.en);o.push(c)}
  return shuf(o).map(x=>x.id)};
+const hush=()=>{stopMic(true);stopMic=()=>{};M=null};
 const mk=(t,id)=>{const o=ID[id];if(t==='listen'&&!can())t='pick';if(t==='art'&&!o.g)t='type';
  if(t==='build'){const ws=words(o.de);return{t,id,o:shuf([...ws,...shuf(TILES.filter(x=>!ws.some(y=>norm(y)===norm(x)))).slice(0,2)])}}
  return['mc','pick','listen'].includes(t)?{t,id,o:pickOpts(o)}:{t,id}};
-const start=(kind,l,q)=>{const left={};q.forEach(x=>{if(x.t!=='tip'&&x.t!=='intro')left[x.id]=(left[x.id]||0)+1});
- S={kind,l,q,i:0,left,miss:{},right:0,n:0,a:null,put:[],draft:''};show(true)};
+const start=(kind,l,q)=>{hush();const left={};q.forEach(x=>{if(!['tip','intro','speak'].includes(x.t))left[x.id]=(left[x.id]||0)+1});
+ S={kind,l,q,i:0,left,miss:{},right:0,n:0,said:{},a:null,put:[],draft:''};show(true)};
 const lesson=id=>{const l=L.find(x=>x.id===id),q=[];
  for(const part of [l.w.slice(0,5),l.w.slice(5)]){part.forEach(w=>q.push(mk('intro',w.id)));shuf(part).forEach((w,i)=>q.push(mk(i%2?'listen':'mc',w.id)))}
  q.push({t:'tip',id});
  shuf(l.w).forEach((w,i)=>q.push(mk(w.g&&i%2?'art':i%3?'type':'pick',w.id)));
- l.s.forEach(s=>q.push(mk('build',s.id)));start('lesson',id,q)};
+ l.s.forEach(s=>{q.push(mk('build',s.id));if(micOK())q.push(mk('speak',s.id))});start('lesson',id,q)};
 const review=()=>start('review','',shuf(due()).slice(0,20).map(w=>{const b=P.it[w.id].b;return mk(b>2?'type':b>1?(Math.random()<.5?'listen':'type'):(Math.random()<.5?'mc':'pick'),w.id)}));
 const drill=k=>{let p=seen();if(k==='art')p=p.filter(w=>w.g);if(p.length<8)p=W.filter(w=>k==='art'?w.g:L.slice(0,3).some(l=>l.id===w.l));
  if(k==='build'){let s=L.filter(l=>P.done[l.id]).flatMap(l=>l.s);if(!s.length)s=L[0].s.concat(L[1].s);p=s}
+ if(k==='speak'){const s=L.filter(l=>P.done[l.id]).flatMap(l=>l.s);p=[...shuf(p).slice(0,s.length?6:8),...shuf(s.length?s:L[0].s).slice(0,6)]}
  start('drill',k,shuf(p).slice(0,12).map(w=>mk(k,w.id)))};
 const answer=(ok,given,note)=>{const q=S.q[S.i];S.a={ok,given,note};S.n++;if(ok)S.right++;else{S.miss[q.id]=1;S.q.push(mk(q.t,q.id));S.left[q.id]++}
  if(!--S.left[q.id]&&!q.id.startsWith('s:'))grade(q.id,!S.miss[q.id]);
  const d=day();P.days[d]=(P.days[d]||0)+1;save();show();auto(ID[q.id].de)};
-const next=()=>{S.i++;S.a=null;S.put=[];S.draft='';if(S.i>=S.q.length&&S.kind==='lesson'&&!P.done[S.l]){P.done[S.l]=Date.now();save()}show(true)};
+const next=()=>{hush();S.last=null;S.i++;while(S.q[S.i]?.t==='speak'&&!micOK())S.i++;S.a=null;S.put=[];S.draft='';if(S.i>=S.q.length&&S.kind==='lesson'&&!P.done[S.l]){P.done[S.l]=Date.now();save()}show(true)};
 const checkType=v=>{const w=ID[S.q[S.i].id],a=norm(v),b=norm(w.de);if(!a)return;S.draft=v;if(a===b)return answer(true,v);
  if(w.g){const m=a.match(/^(der|die|das) (.+)/),n=norm(w.n);if(!m)return answer(false,v,a===n?'Right word, but it needs its article.':'');
   if(m[1]!==w.g)return answer(false,v,m[2]===n?'Right word, wrong article.':'');
@@ -219,14 +277,15 @@ home(){const n=L.find(l=>!P.done[l.id]),d=due().length,s=streak(),k=seen().lengt
  <section class="road"><div class="w"><h2>Your route</h2><p>Drive it in order, or jump to what you need. A red stripe means you’ve left that town.</p><div class="lanes">${L.map(l=>`<button class="sign ${P.done[l.id]?'done':''}" lang="de" data-a="lesson" data-v="${l.id}">${l.de}<small lang="en">${l.en}${P.done[l.id]?' (done)':''}</small></button>`).join('')}</div></div></section>
  <footer><div class="w"><span id="where">${where}</span><button class="lk" data-a="reset">${resetting?'Tap again to erase all progress':'Reset progress'}</button></div></footer>`},
 practice(){const d=due().length,r=(h,p,a,v,x)=>`<div><div><h3>${h}</h3><p>${p}</p></div><button class="btn ${a==='review'?'b':'p'}" data-a="${a}" data-v="${v||''}" ${x?'disabled':''} aria-label="Start: ${h}">Start</button></div>`;
- return `<main class="w page"><h2>Practice</h2><p>Reviews bring each word back just before you’d forget it: after 1, 3, 7, 16, 35 and 80 days. A missed word starts again. The drills use words you’ve met, or the first lessons if you’re new.</p><div class="rows">${r(d?`Review ${d} word${d>1?'s':''}`:'No reviews due',d?'The fastest way to make words stick. Do this first every day.':'Take a lesson, or come back tomorrow.','review','',!d)}${r('der, die or das','Pick the article for 12 nouns.','drill','art')}${can()?r('Listening','Hear a word and find it.','drill','listen'):''}${r('Writing','Type the German from memory.','drill','type')}${r('Sentence building','Put the words in the right order.','drill','build')}</div></main>`},
+ return `<main class="w page"><h2>Practice</h2><p>Reviews bring each word back just before you’d forget it: after 1, 3, 7, 16, 35 and 80 days. A missed word starts again. The drills use words you’ve met, or the first lessons if you’re new.</p><div class="rows">${r(d?`Review ${d} word${d>1?'s':''}`:'No reviews due',d?'The fastest way to make words stick. Do this first every day.':'Take a lesson, or come back tomorrow.','review','',!d)}${r('der, die or das','Pick the article for 12 nouns.','drill','art')}${can()?r('Listening','Hear a word and find it.','drill','listen'):''}${micOK()?r('Speaking','Say 12 words and sentences and see what was understood.','drill','speak'):''}${r('Writing','Type the German from memory.','drill','type')}${r('Sentence building','Put the words in the right order.','drill','build')}</div>${micOK()?'<p style="margin-top:20px;color:var(--soft);max-width:62ch">Speaking scores show how well speech recognition understood you. They catch wrong or unclear words, not a slight accent. Your browser or Claude turns your voice into text, which may happen online. This page saves only the score.</p>':''}</main>`},
 words(){return `<main class="w page"><h2>Words</h2><p>Every word in the course. Nouns show their article in colour.</p><input type="search" id="find" placeholder="Search German or English" aria-label="Search words"><div class="chips">${[['','All'],['der','der'],['die','die'],['das','das']].map(([k,t])=>`<button class="chip ${k}" data-a="gen" data-v="${k}" aria-pressed="${gen===k}">${t}</button>`).join('')}</div><div class="rows" id="list"></div></main>`},
 sounds(){return `<main class="w page"><h2>Sounds</h2><p>German is spelled almost exactly as it sounds. Learn these and you can read any word aloud.</p><div class="rows">${SOUNDS.map(([a,b,c,d])=>`<div><div><h3>${a}</h3><p>${b}</p></div><div><b lang="de">${c}</b><p>${d}</p></div>${say(c)}</div>`).join('')}</div></main>`}};
 const list=()=>{const f=norm(find),e=find.trim().toLowerCase(),r=W.filter(w=>(!gen||w.g===gen)&&(!e||f&&norm(w.de).includes(f)||w.en.toLowerCase().includes(e)));
- $('#list').innerHTML=r.map(w=>`<div>${say(w.de)}<div><b lang="de">${col(w)}</b><p>${w.en}${w.pl?`, plural: ${w.pl}`:''}</p></div><span class="lv">${P.it[w.id]?['Learning','Learning','Familiar','Familiar','Strong','Strong','Known'][P.it[w.id].b]:'New'}</span></div>`).join('')||'<p style="padding:20px 0">No word matches. Try a shorter search.</p>'};
+ $('#list').innerHTML=r.map(w=>`<div>${say(w.de)}<div><b lang="de">${col(w)}</b><p>${w.en}${w.pl?`, plural: ${w.pl}`:''}</p></div><span class="lv">${P.sp[w.id]?`Said ${P.sp[w.id]}%, `:''}${P.it[w.id]?['Learning','Learning','Familiar','Familiar','Strong','Strong','Known'][P.it[w.id].b]:'New'}</span></div>`).join('')||'<p style="padding:20px 0">No word matches. Try a shorter search.</p>'};
 const opts=(q,f)=>`<div class="opts">${q.o.map((id,i)=>`<button class="opt ${S.a?(id===q.id?'r':id===S.a.given?'x':''):''}" data-a="opt" data-v="${id}" ${S.a?'disabled':''}><kbd>${i+1}</kbd>${f(ID[id])}</button>`).join('')}</div>`;
 const Q={
-intro:(q,o)=>`<p>New word</p><div class="ln">${say(o.de)}<div class="big" lang="de">${col(o)}</div></div><p class="mid">${o.en}</p>${o.pl?`<p style="margin-top:12px;color:var(--soft)">Plural: ${o.pl}</p>`:''}<button class="btn b" id="go" data-a="next" style="margin-top:28px">Got it</button>`,
+intro:(q,o)=>`<p>New word</p><div class="ln">${say(o.de)}<div class="big" lang="de">${col(o)}</div></div><p class="mid">${o.en}</p>${o.pl?`<p style="margin-top:12px;color:var(--soft)">Plural: ${o.pl}</p>`:''}${micOK()?micbox(q.id):''}<button class="btn b" id="go" data-a="next" style="margin-top:28px">Got it</button>`,
+speak:(q,o)=>`<p>Say it out loud</p><div class="ln">${say(o.de)}<div class="big" lang="de">${col(o)}</div></div><p class="mid">${o.en}</p>${can()?`<button class="btn p" data-a="slow" data-v="${o.de}" style="margin-top:14px">Hear it slower</button>`:''}${micbox(q.id)}<button class="btn b" id="go" data-a="next" style="margin-top:28px">${M?.st==='done'||!micOK()?'Continue':'Skip'}</button>`,
 tip:q=>{const t=L.find(l=>l.id===q.id).tip;return `<div class="tip"><h2>${t[0]}</h2>${t[1]}</div><button class="btn b" id="go" data-a="next" style="margin-top:22px">Continue</button>`},
 mc:(q,o)=>`<p>What does this mean?</p><div class="ln">${say(o.de)}<div class="big" lang="de">${col(o)}</div></div>${opts(q,x=>x.en)}`,
 pick:(q,o)=>`<p>How do you say this in German?</p><div class="ln"><div class="big">${o.en}</div></div>${opts(q,x=>col(x))}`,
@@ -235,8 +294,8 @@ art:(q,o)=>`<p>Which article?</p><div class="ln"><div class="big" lang="de">${o.
 type:(q,o)=>`<p>Type it in German${o.g?', with its article':''}</p><div class="ln"><div class="big">${o.en}</div></div><form id="tf"><input type="text" id="answer" aria-label="Your answer in German" lang="de" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" ${S.a?'disabled':''}>${S.a?'':`<div class="chips">${[...'äöüß'].map(c=>`<button type="button" class="chip" data-a="ch" data-v="${c}">${c}</button>`).join('')}</div><button class="btn b">Check</button> <button type="button" class="btn p" data-a="idk">I don’t know</button>`}</form>`,
 build:(q,o)=>`<p>Build the sentence. Two words are extra.</p><p class="mid" style="margin-bottom:16px">${o.en}</p><div class="slot" lang="de" aria-label="Your sentence">${S.put.map((i,n)=>`<button class="chip" data-a="un" data-v="${n}" ${S.a?'disabled':''}>${q.o[i]}</button>`).join('')}</div><div class="tiles" lang="de">${q.o.map((x,i)=>`<button class="chip ${S.put.includes(i)?'used':''}" data-a="put" data-v="${i}" ${S.a?'disabled':''}>${x}</button>`).join('')}</div>${S.a?'':`<button class="btn b" data-a="chk" ${S.put.length?'':'disabled'}>Check</button>`}`};
 const ses=()=>{const q=S.q[S.i];
- if(!q){const l=L.find(x=>x.id===S.l),n=L.find(x=>!P.done[x.id]),m=Object.keys(S.miss).map(k=>ID[k]),d=due().length;
-  return `<main id="ses"><span></span><div class="w q finish">${l?`<div class="sign end">${l.de}<small>${l.en}</small></div>`:''}<h2>${l?'You’ve left town':'Session done'}</h2><p style="margin-top:10px">${S.right} of ${S.n} answers right.${l?' These words come back for review tomorrow.':''}</p>${m.length?`<p style="margin-top:12px">Worth another look: <b lang="de">${m.map(x=>x.de).join(' · ')}</b></p>`:''}${l&&n?`<button class="btn b" data-a="lesson" data-v="${n.id}">Next: ${n.de}</button>`:d?`<button class="btn b" data-a="review">Review ${d} word${d>1?'s':''}</button>`:''}<button class="btn p" data-a="quit">Back to the route</button></div><span></span></main>`}
+ if(!q){const l=L.find(x=>x.id===S.l),n=L.find(x=>!P.done[x.id]),m=Object.keys(S.miss).map(k=>ID[k]),d=due().length,sd=Object.values(S.said),clear=sd.filter(x=>x>=95).length;
+  return `<main id="ses"><span></span><div class="w q finish">${l?`<div class="sign end">${l.de}<small>${l.en}</small></div>`:''}<h2>${l?'You’ve left town':'Session done'}</h2><p style="margin-top:10px">${S.n?`${S.right} of ${S.n} answers right.`:''}${sd.length?` ${clear} of ${sd.length} spoken clearly.`:S.n?'':'Nothing spoken this time.'}${l?' These words come back for review tomorrow.':''}</p>${m.length?`<p style="margin-top:12px">Worth another look: <b lang="de">${m.map(x=>x.de).join(' · ')}</b></p>`:''}${l&&n?`<button class="btn b" data-a="lesson" data-v="${n.id}">Next: ${n.de}</button>`:d?`<button class="btn b" data-a="review">Review ${d} word${d>1?'s':''}</button>`:''}<button class="btn p" data-a="quit">Back to the route</button></div><span></span></main>`}
  const o=ID[q.id];
  return `<main id="ses"><div class="w top"><button class="btn p" data-a="quit">Leave</button><div class="bar" role="progressbar" aria-label="Session progress" aria-valuenow="${Math.round(S.i/S.q.length*100)}"><svg viewBox="0 0 44 24" style="left:calc(24px + (100% - 48px)*${S.i/S.q.length})"><path d="M3 17v-5l7-2 5-6h13l7 6 6 2v5z" fill="#ffcf0d" stroke="#15171a" stroke-width="1.5"/><path d="M14 10l3-4h4v4zM23 6h4l5 4h-9z" fill="#bfe3f5"/><circle cx="12" cy="18" r="4" fill="#15171a" stroke="#fff"/><circle cx="32" cy="18" r="4" fill="#15171a" stroke="#fff"/></svg></div>${can()?`<button class="btn p" data-a="snd" aria-pressed="${snd}">Sound ${snd?'on':'off'}</button>`:''}</div><div class="w q">${Q[q.t](q,o)}</div>
  <div class="fb ${S.a&&!S.a.ok?'x':''}" aria-live="polite">${S.a?`<div class="w"><div><strong>${S.a.ok?'Richtig!':'Not quite'}</strong><br>${S.a.note?S.a.note+' ':''}<b lang="de">${col(o)}</b>: ${o.en}</div>${say(o.de)}<button class="btn" id="go" data-a="next">Continue</button></div>`:''}</div></main>`};
@@ -244,12 +303,14 @@ let resetting=false;
 function show(fresh){
  if(S){const old=$('.bar svg')?.style.left;app.innerHTML=ses();const c=$('.bar svg');if(c&&old){const to=c.style.left;c.style.left=old;c.getBoundingClientRect();c.style.left=to}
   const q=S.q[S.i],i=$('#answer');if(i)i.value=S.draft;if(fresh)scrollTo(0,0);
-  if($('#go'))$('#go').focus({preventScroll:!S.a});else if(i&&fresh)i.focus();
-  if(fresh&&q&&!S.a){if(q.t==='intro')auto(ID[q.id].de);if(q.t==='listen')speak(ID[q.id].de)}
+  if(q?.t==='speak'&&$('#mic'))$('#mic').focus({preventScroll:true});else if($('#go'))$('#go').focus({preventScroll:!S.a});else if(i&&fresh)i.focus();
+  if(fresh&&q&&!S.a){if(q.t==='intro'||q.t==='speak')auto(ID[q.id].de);if(q.t==='listen')speak(ID[q.id].de)}
  }else{app.innerHTML=head()+V[view]();if(view==='words'){$('#find').value=find;list()}if(fresh)scrollTo(0,0)}}
+const cut=()=>{if(M?.st==='on'){hush();drawMic()}};
 const A={
-lesson,review,drill,next,say:v=>speak(v),slow:v=>speak(v,.6),
-go:v=>{location.hash=v},quit:()=>{S=null;show(true)},
+lesson,review,drill,next,say:v=>{cut();speak(v)},slow:v=>{cut();speak(v,.6)},
+mic:id=>{if(M?.st==='on')return stopMic();quiet();M={id,st:'on'};drawMic();srOff?listenDict(id):listenSR(id)},
+go:v=>{location.hash=v},quit:()=>{hush();S=null;show(true)},
 gen:v=>{gen=v;show()},
 opt:v=>answer(v===S.q[S.i].id,v),art:v=>answer(v===ID[S.q[S.i].id].g,v),idk:()=>answer(false,''),
 ch:v=>{const i=$('#answer');i.setRangeText(v,i.selectionStart,i.selectionEnd,'end');S.draft=i.value;i.focus()},
@@ -261,13 +322,14 @@ app.addEventListener('submit',e=>{e.preventDefault();if(S&&!S.a)checkType($('#an
 app.addEventListener('input',e=>{if(e.target.id==='find'){find=e.target.value;list()}if(e.target.id==='answer')S.draft=e.target.value});
 addEventListener('keydown',e=>{if(S&&!S.a&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.target.tagName!=='INPUT'&&/^[1-4]$/.test(e.key))document.querySelectorAll('.opt')[e.key-1]?.click()});
 const route=()=>{const h=location.hash.slice(1);view=V[h]?h:'home'};
-addEventListener('hashchange',()=>{route();S=null;show(true)});
-const boot=d=>{route();if(d?.S&&d.S.q.every(q=>q.t==='tip'||ID[q.id]))S=d.S;if(d){find=d.find||'';gen=d.gen||''}show()};
+addEventListener('hashchange',()=>{route();hush();S=null;show(true)});
+const boot=d=>{route();if(d?.S&&d.S.q.every(q=>q.t==='tip'||ID[q.id])){S=d.S;S.said||={};if(S.last){const{id,...x}=S.last;M={id,st:'done',...x}}}if(d){find=d.find||'';gen=d.gen||''}show()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,find,gen}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 // Account storage and Claude's voice, when the page runs on claude.ai
 (async()=>{const c=window.claude;if(!c?.use)return;
  c.use('tts').then(t=>{tts=t;mark();if(t&&!S&&view==='practice')show()}).catch(()=>{});
+ c.use('dictation').then(d=>{dict=d;if(d&&!S&&view==='practice')show()}).catch(()=>{});
  try{const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
   ref=db.doc('data/users/'+id+'/progress');
   ref.onSnapshot(s=>{const r=s.exists?JSON.parse(JSON.stringify(s.data())):null;const was=canon(P);if(r)P=merge(P,{...blank(),...r});
