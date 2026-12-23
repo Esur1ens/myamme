@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>German road trip</title>
-<meta name="claude:search" content="An interactive German course for beginners, similar to Duolingo or Anki. Twelve short lessons teach 120 words, 48 sentences and the core grammar through listening, typing, der/die/das and sentence-building exercises, checks spoken German through the microphone, and spaced repetition schedules reviews. Lessons look like yellow German town signs along a road, struck through in red when finished.">
+<meta name="claude:search" content="An interactive German course for beginners, similar to Duolingo or Anki. Twelve short lessons teach 120 words, 48 sentences and the core grammar through listening, typing, der/die/das and sentence-building exercises, microphone checks and spaced repetition. A Talk section holds spoken German conversations with four characters played by Claude. Lessons look like yellow German town signs along a road, struck through in red when finished.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15181c);--ink:light-dark(#15171a,#f1f2f3);--soft:light-dark(#5a6068,#aab0b8);--line:light-dark(#d3d6da,#3b4149);--card:light-dark(#fff,#1f2429);--sign:#ffcf0d;--road:light-dark(#454a51,#24282d);--sky1:light-dark(#8fd0f2,#101d3f);--sky2:light-dark(#e6f5fb,#3f5287);--far:light-dark(#a3cdb7,#2b3f66);--mid:light-dark(#79b56b,#20403f);--near:light-dark(#4f9547,#18302b);--der:light-dark(#0a55b8,#7db4ff);--die:light-dark(#c4161c,#ff8d8a);--das:light-dark(#19733c,#6fd295);--ok:light-dark(#dff3e4,#17382a);--no:light-dark(#fde4e2,#4a2022)}
@@ -80,10 +80,27 @@ table{border-collapse:collapse;margin:18px 0;width:100%}td,th{text-align:left;pa
 .mic .on{background:#c4161c;color:#fff;border-color:#c4161c}.mic p{margin-top:12px}.mic .res{font:700 30px/1.2 "Barlow Semi Condensed",sans-serif}
 .w1{color:var(--das)}.w2{color:light-dark(#8a5a00,#ffcf6b);text-decoration:underline dotted;text-underline-offset:5px}.w3{color:var(--die);text-decoration:underline wavy;text-underline-offset:5px}
 .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px;max-width:360px}.meter i{display:block;height:100%;background:var(--das)}
+.mic form,.mic label{display:block}.mic label{margin-bottom:10px;color:var(--soft)}
+[hidden]{display:none!important}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+.people button{display:flex;gap:16px;align-items:stretch;padding:0;text-align:left;border:2px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.people button:not(:disabled):hover{border-color:currentColor}.people button:disabled{opacity:.55;cursor:default}
+.people .face{width:116px;height:100%;min-height:128px;flex:none}.people span{padding:12px 12px 12px 0}.people b{display:block;font:700 24px/1.1 "Barlow Semi Condensed",sans-serif}.people strong{display:block;font-weight:600;margin:3px 0}.people small{font-size:15px;color:var(--soft);line-height:1.35;display:block}
+#talk{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.who{background:var(--sign);color:#15171a}.who .w{display:flex;align-items:center;gap:14px;padding-block:10px;width:100%}.who .w>div{flex:1}.who h2{font-size:27px}
+.who .face{width:84px;height:84px;border-radius:12px;border:3px solid #15171a;flex:none}
+.mouth{transform-box:fill-box;transform-origin:center}.face.on .mouth{animation:talk .32s ease-in-out infinite alternate}@keyframes talk{from{transform:scaleY(.5)}to{transform:scaleY(2)}}
+#log{width:100%;margin-block:0;max-width:760px;overflow-y:auto;padding-block:18px;display:flex;flex-direction:column;gap:14px}
+.them,.me{max-width:88%;overflow-wrap:anywhere}.them{align-self:flex-start}.me{align-self:flex-end}.them>div{display:flex;align-items:center;gap:12px;margin-top:4px}
+.them>p:first-child,.me>p:first-child{font-size:19px;line-height:1.4;padding:11px 15px;border-radius:14px;background:light-dark(#eceef0,#272d34)}.me>p:first-child{background:light-dark(#0a55b8,#2c6fd0);color:#fff}
+.en{color:var(--soft);padding:6px 15px 0}.fix{font-size:15px;padding:8px 2px 0}.fix b{font-size:17px}.note{color:var(--soft)}
+.hint{border:2px solid var(--line);border-radius:12px;padding:12px 14px}.hint div{display:flex;gap:12px;align-items:center;margin-top:10px}
+.say-bar{border-top:1px solid var(--line);background:var(--card);padding-bottom:12px}.say-bar .w{max-width:760px}.say-bar .chips{margin:10px 0}
+#sayf{display:flex;gap:8px}#sayf input{flex:1}#sayf .btn{padding:11px 16px}#tmic{display:grid;place-items:center;width:64px}#tmic svg{width:28px;height:28px}#tmic.on{background:#c4161c}
 .finish{text-align:center}.finish .sign{max-width:420px;margin:0 auto 26px;padding:26px 16px;font-size:36px}
 .finish .btn{margin:22px 5px 0}
-@media(max-width:560px){header b{width:100%;margin-bottom:-6px}nav a:first-child{padding-left:0}.stats .btn{margin:0;width:100%}#hero .w{min-height:400px}.lanes{gap:18px 34px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:560px){header b{width:100%;margin-bottom:-6px}nav{justify-content:space-between;width:100%}nav a{padding-inline:5px}.stats .btn{margin:0;width:100%}#hero .w{min-height:400px}.lanes{gap:18px 34px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body><div id="app"></div>
 <script>
 {
@@ -173,8 +190,9 @@ try{snd=localStorage.getItem(KEY+'-snd')!=='0'}catch{}
 const getV=()=>{try{const v=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));voice=v.find(v=>/google|natural|premium|enhanced/i.test(v.name))||v.find(v=>/de.DE/i.test(v.lang))||v[0]||null}catch{}mark()};
 const can=()=>!!(voice||tts);
 function mark(){document.body.classList.toggle('mute',!can())}
-const speak=(t,rate=.9)=>{if(voice){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=voice;u.lang=voice.lang;u.rate=rate;speechSynthesis.speak(u)}
- else if(tts)tts.speak(t,{rate:Math.max(.7,rate)}).catch(e=>{if(e?.code==='not_granted'){tts=null;mark()}})};
+const viaBrowser=(t,rate)=>new Promise(ok=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=voice;u.lang=voice.lang;u.rate=rate;const tm=setTimeout(ok,2500+t.length*130/rate);u.onend=u.onerror=()=>{clearTimeout(tm);ok()};speechSynthesis.speak(u)});
+const viaClaude=(t,o)=>tts.speak(t,o).catch(e=>{if(e?.code==='not_granted'){tts=null;mark()}throw e});
+const speak=(t,rate=.9)=>voice?viaBrowser(t,rate):tts?viaClaude(t,{rate:Math.max(.7,rate)}).catch(()=>{}):Promise.resolve();
 const auto=t=>{if(snd)speak(t)};
 getV();try{speechSynthesis.addEventListener('voiceschanged',getV)}catch{}
 
@@ -200,33 +218,39 @@ const heard=(id,texts)=>{const c=texts.filter(t=>t.trim()).map(t=>judge(ID[id].d
  M={id,st:'done',...c};P.sp[id]=Math.max(P.sp[id]||0,c.score);
  if(S){S.said[id]=Math.max(S.said[id]||0,c.score);S.last={id,...c}}
  const d=day();P.days[d]=(P.days[d]||0)+1;save();drawMic()};
-const listenSR=id=>{const rec=new SR();let got=null,err='',live=true;rec.lang='de-DE';rec.interimResults=true;rec.maxAlternatives=5;
- const mine=()=>live&&M?.id===id&&M.st==='on';
- rec.onresult=e=>{const x=e.results[e.results.length-1],a=[...x].map(y=>y.transcript);if(x.isFinal)got=a;else if(mine()){M.live=a[0];got=[a[0]];drawMic()}};
- rec.onerror=e=>{err=e.error};
- rec.onend=()=>{if(!mine())return;live=false;
-  if(err==='not-allowed'||err==='service-not-allowed'||err==='language-not-supported'||err==='audio-capture'){srOff=true;M={id,st:'off',why:err};return drawMic()}
-  if(err==='network'&&!got){M={id,st:'none',net:1};return drawMic()}
-  heard(id,got||[])};
- stopMic=drop=>{if(drop)live=false;try{drop?rec.abort():rec.stop()}catch{}};
- try{rec.start()}catch{live=false;M={id,st:'none'};drawMic()}};
-const listenDict=id=>{let txt='',part='',live=true,tm;const fin=drop=>{if(!live)return;live=false;clearTimeout(tm);clearTimeout(cap);off.forEach(f=>typeof f==='function'&&f());
-  if(drop){dict.stop().catch(()=>{});return}heard(id,[txt||part])};
- const off=[dict.onPartial(({text})=>{if(live){part=text;M.live=txt+' '+text;drawMic();clearTimeout(tm);tm=setTimeout(end,2500)}}),
-  dict.onFinal(({text})=>{if(live){txt+=' '+text;M.live=txt;drawMic();clearTimeout(tm);tm=setTimeout(end,1200)}})];
- const end=()=>{const wait=setTimeout(fin,3000);dict.stop().catch(()=>{}).then(()=>{clearTimeout(wait);fin()})},cap=setTimeout(end,10000);
- stopMic=drop=>drop?fin(true):end();
- dict.start().catch(e=>{if(!live)return;live=false;clearTimeout(cap);off.forEach(f=>typeof f==='function'&&f());if(e?.code==='not_granted')dictOff=true;M={id,st:e?.code==='not_granted'?'off':'none'};drawMic()})};
+// listen({live,done,fail}): live(text) while speaking, done(texts) once finished, fail(reason) if there is no mic.
+const kb=matchMedia('(pointer:coarse)').matches; // phones and tablets have a mic on the keyboard
+const joinR=e=>{let t='';for(const x of e.results){const v=x[0].transcript.trim();t=norm(v).startsWith(norm(t))?v:t+' '+v}return t};
+const listenSR=h=>{const rec=new SR();let got=null,err='',live=true,tm,cap;rec.lang='de-DE';rec.interimResults=true;rec.maxAlternatives=5;
+ const fin=()=>{if(!live)return;live=false;clearTimeout(tm);clearTimeout(cap);
+  if(!got&&/not-allowed|service-not-allowed|language-not-supported|audio-capture/.test(err)){if(h.auto)return h.done([]);srOff=true;return h.fail(err)}
+  if(!got&&err==='network')return h.fail('network');
+  h.done(got||[])};
+ const end=()=>{try{rec.stop()}catch{}clearTimeout(tm);tm=setTimeout(fin,1500)}; // some phones never report the end
+ rec.onstart=()=>{if(live)cap=setTimeout(end,15000)};
+ rec.onresult=e=>{if(!live)return;const t=joinR(e),n=e.results.length;got=n===1&&e.results[0].isFinal?[...e.results[0]].map(x=>x.transcript):[t];h.live(t);clearTimeout(tm);tm=setTimeout(end,1800)};
+ rec.onerror=e=>{err=e.error};rec.onend=fin;
+ stopMic=drop=>{if(drop){live=false;clearTimeout(tm);clearTimeout(cap);try{rec.abort()}catch{}}else end()};
+ try{rec.start()}catch{fin()}};
+const listenDict=h=>{let txt='',part='',live=true,tm,cap;const off=[],close=()=>{live=false;clearTimeout(tm);clearTimeout(cap);off.forEach(f=>typeof f==='function'&&f())};
+ const fin=()=>{if(live){close();h.done([txt||part])}},end=()=>{clearTimeout(tm);tm=setTimeout(fin,3000);dict.stop().catch(()=>{}).then(fin)};
+ off.push(dict.onPartial(({text})=>{if(live){part=text;h.live(txt+' '+text);clearTimeout(tm);tm=setTimeout(end,2500)}}),
+  dict.onFinal(({text})=>{if(live){txt+=' '+text;h.live(txt);clearTimeout(tm);tm=setTimeout(end,1400)}}));
+ cap=setTimeout(end,20000);
+ stopMic=drop=>{if(drop){if(live){close();dict.stop().catch(()=>{})}}else end()};
+ dict.start().catch(e=>{if(!live)return;close();if(e?.code==='not_granted'){dictOff=true;h.fail('not-allowed')}else h.done([])})};
+const listen=h=>srOff?listenDict(h):listenSR(h);
+const speakOK=()=>micOK()||kb;
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const micHTML=id=>{const m=M?.id===id?M:null,on=m?.st==='on';if(!m&&!micOK())return'';
- const b=micOK()?`<button class="btn ${on?'on':'p'}" id="mic" data-a="mic" data-v="${id}">${MIC}${on?'Listening. Tap when done':m?.st==='done'||m?.st==='none'?'Try again':'Say it'}</button>`:'';
+const micHTML=id=>{const m=M?.id===id?M:null,on=m?.st==='on';if(!m&&!speakOK())return'';
+ const b=micOK()?`<button class="btn ${on?'on':'p'}" id="mic" data-a="mic" data-v="${id}">${MIC}${on?'Listening. Tap when done':m?.st==='done'||m?.st==='none'?'Try again':'Say it'}</button>`:kb?`<form id="kf"><label for="kbi">Tap the box, then the microphone on your phone’s keyboard, and say it. Use the German keyboard so it listens for German.</label><input type="text" id="kbi" lang="de" autocomplete="off" autocorrect="off" spellcheck="false"><button class="btn p" style="margin-top:10px">Check what I said</button></form>`:'';
  let t='';if(on)t=`<p>${m.live?esc(m.live):'Say it out loud now.'}</p>`;
  else if(m?.st==='none')t=`<p>${m.net?'The speech service could not be reached. Check your connection.':'I didn’t catch that. Move closer to the mic and speak a little louder.'}</p>`;
- else if(m?.st==='off')t=`<p>${micOK()?'That way of listening is not available here. Tap Say it to use Claude’s dictation instead.':m.why==='audio-capture'?'No microphone was found. Speaking steps will be skipped.':'The microphone is not available here. Allow it for this page in your browser, then reload. Until then, speaking steps are skipped.'}</p>`;
+ else if(m?.st==='off')t=`<p>${micOK()?'That way of listening is not available here. Tap Say it to use Claude’s dictation instead.':m.why==='audio-capture'?'No microphone was found.':kb?'The mic button is blocked here, so use the mic on your keyboard instead.':'The microphone is not available here. Allow it for this page in your browser, then reload. Until then, speaking steps are skipped.'}</p>`;
  else if(m)t=`<p class="res" lang="de">${m.parts.map(([w,k])=>`<span class="w${k}">${w}</span>`).join(' ')}</p><div class="meter"><i style="width:${m.score}%"></i></div><p><b>${m.score}% understood.</b> ${m.score>=95?'Clear. A German speaker would get that.':m.score>=60?'Close. Listen again and copy the underlined part.':'Not clear yet. Play it slowly, then try again.'}</p><p>Heard: <span lang="de">${esc(m.heard)}</span></p>`;
  return b+`<div aria-live="polite">${t}</div>`};
-function drawMic(){const e=$('#micbox');if(!e)return;const f=document.activeElement?.id==='mic';e.innerHTML=micHTML(e.dataset.id);if(f)$('#mic')?.focus({preventScroll:true});const g=$('#go');if(g&&S?.q[S.i]?.t==='speak')g.textContent=M?.st==='done'||!micOK()?'Continue':'Skip'}
+function drawMic(){const e=$('#micbox');if(!e)return;const f=document.activeElement?.id==='mic';e.innerHTML=micHTML(e.dataset.id);if(f)$('#mic')?.focus({preventScroll:true});const g=$('#go');if(g&&S?.q[S.i]?.t==='speak')g.textContent=M?.st==='done'||!speakOK()?'Continue':'Skip'}
 const micbox=id=>`<div class="mic" id="micbox" data-id="${id}">${micHTML(id)}</div>`;
 
 // ---------- Building a session ----------
@@ -244,7 +268,7 @@ const lesson=id=>{const l=L.find(x=>x.id===id),q=[];
  for(const part of [l.w.slice(0,5),l.w.slice(5)]){part.forEach(w=>q.push(mk('intro',w.id)));shuf(part).forEach((w,i)=>q.push(mk(i%2?'listen':'mc',w.id)))}
  q.push({t:'tip',id});
  shuf(l.w).forEach((w,i)=>q.push(mk(w.g&&i%2?'art':i%3?'type':'pick',w.id)));
- l.s.forEach(s=>{q.push(mk('build',s.id));if(micOK())q.push(mk('speak',s.id))});start('lesson',id,q)};
+ l.s.forEach(s=>{q.push(mk('build',s.id));if(speakOK())q.push(mk('speak',s.id))});start('lesson',id,q)};
 const review=()=>start('review','',shuf(due()).slice(0,20).map(w=>{const b=P.it[w.id].b;return mk(b>2?'type':b>1?(Math.random()<.5?'listen':'type'):(Math.random()<.5?'mc':'pick'),w.id)}));
 const drill=k=>{let p=seen();if(k==='art')p=p.filter(w=>w.g);if(p.length<8)p=W.filter(w=>k==='art'?w.g:L.slice(0,3).some(l=>l.id===w.l));
  if(k==='build'){let s=L.filter(l=>P.done[l.id]).flatMap(l=>l.s);if(!s.length)s=L[0].s.concat(L[1].s);p=s}
@@ -253,13 +277,64 @@ const drill=k=>{let p=seen();if(k==='art')p=p.filter(w=>w.g);if(p.length<8)p=W.f
 const answer=(ok,given,note)=>{const q=S.q[S.i];S.a={ok,given,note};S.n++;if(ok)S.right++;else{S.miss[q.id]=1;S.q.push(mk(q.t,q.id));S.left[q.id]++}
  if(!--S.left[q.id]&&!q.id.startsWith('s:'))grade(q.id,!S.miss[q.id]);
  const d=day();P.days[d]=(P.days[d]||0)+1;save();show();auto(ID[q.id].de)};
-const next=()=>{hush();S.last=null;S.i++;while(S.q[S.i]?.t==='speak'&&!micOK())S.i++;S.a=null;S.put=[];S.draft='';if(S.i>=S.q.length&&S.kind==='lesson'&&!P.done[S.l]){P.done[S.l]=Date.now();save()}show(true)};
+const next=()=>{hush();S.last=null;S.i++;while(S.q[S.i]?.t==='speak'&&!speakOK())S.i++;S.a=null;S.put=[];S.draft='';if(S.i>=S.q.length&&S.kind==='lesson'&&!P.done[S.l]){P.done[S.l]=Date.now();save()}show(true)};
 const checkType=v=>{const w=ID[S.q[S.i].id],a=norm(v),b=norm(w.de);if(!a)return;S.draft=v;if(a===b)return answer(true,v);
  if(w.g){const m=a.match(/^(der|die|das) (.+)/),n=norm(w.n);if(!m)return answer(false,v,a===n?'Right word, but it needs its article.':'');
   if(m[1]!==w.g)return answer(false,v,m[2]===n?'Right word, wrong article.':'');
   return n.length>4&&lev(m[2],n)<2?answer(true,v,'Check the spelling:'):answer(false,v)}
  b.length>5&&lev(a,b)<2?answer(true,v,'Check the spelling:'):answer(false,v)};
 const checkBuild=()=>{const q=S.q[S.i],o=ID[q.id],v=norm(S.put.map(i=>q.o[i]).join(' '));answer(v===norm(o.de)||!!o.alt&&v===norm(o.alt),v)};
+
+// ---------- Talk: conversations with characters played by Claude ----------
+const PEOPLE={
+mia:{n:'Mia',w:'At a party in Cologne',d:'Relaxed small talk. She climbs, cooks badly and asks a lot.',v:'airy',c:['#f3c9a5','#7a3b1e','#ffcf0d','#0a55b8'],h:'long',p:'Mia, 26, a graphic designer from Cologne. You love climbing, you cook badly and laugh about it. You are at a friend’s party and start chatting with the learner, whom you have never met. Use du.'},
+jonas:{n:'Jonas',w:'Behind the café counter',d:'Order something, then see where the chat goes.',v:'buttery',c:['#eab98f','#2c2019','#8fd0f2','#19733c'],h:'short',p:'Jonas, 31, barista in a small café in Leipzig. Friendly, a bit chatty, proud of the plum cake. The learner has just come to the counter. Take the order, mention prices, and chat if they want to. Use du.'},
+emre:{n:'Emre',w:'Your new neighbour in Berlin',d:'Meet in the stairwell. He knows the whole building.',v:'rounded',c:['#c98d62','#1b1512','#f7b9a8','#c4161c'],h:'beard',p:'Emre, 38, a nurse from Berlin with two kids and a football habit. You meet the learner, who has just moved in, in the stairwell. Warm, curious, full of tips about the neighbourhood. Use du.'},
+schulz:{n:'Frau Schulz',w:'At the station ticket desk',d:'Formal German. Buy a ticket, sort out a delay.',v:'glassy',c:['#f1cdb2','#868c93','#a3cdb7','#454a51'],h:'bun',p:'Frau Schulz, 59, at the ticket desk of a German train station. Correct, dry sense of humour, kinder than she first seems. Help the learner get where they want to go: destination, time, platform, price. Use Sie.'}};
+const LV={easy:['Beginner','Use very simple, common words and the present tense. One or two sentences of at most 7 words each.'],mid:['Getting there','Use everyday words, simple past with haben/sein, and one or two short sentences.'],real:['Natural','Speak as you would to any German: idioms, filler words and normal sentence length, but at most three sentences.']};
+const face=([sk,hr,bg,sh],h,on)=>`<svg class="face ${on||''}" viewBox="0 0 120 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="120" height="120" fill="${bg}"/>${h==='long'?`<path fill="${hr}" d="M28 56c0-28 14-40 32-40s32 12 32 40v44H28z"/>`:h==='bun'?`<circle cx="60" cy="16" r="12" fill="${hr}"/><path fill="${hr}" d="M31 60c0-28 12-40 29-40s29 12 29 40z"/>`:''}<path fill="${sh}" d="M14 120c2-22 20-30 46-30s44 8 46 30z"/><path fill="${sk}" d="M50 76h20v17c0 7-20 7-20 0z"/><path fill="#000" opacity=".12" d="M50 82c6 5 14 5 20 0v5c-6 5-14 5-20 0z"/><ellipse cx="60" cy="57" rx="23" ry="28" fill="${sk}"/>${h==='beard'?`<path fill="${hr}" d="M37 58c2 5 6 7 11 6 4-2 20-2 24 0 5 1 9-1 11-6 1 20-10 30-23 30S36 78 37 58z"/>`:''}<path fill="${hr}" d="${h==='long'?'M36 54c2-14 14-18 28-20 6 4 16 8 20 20 3-22-8-34-24-34S33 32 36 54z':h==='bun'?'M34 58c3-12 12-16 26-22 14 6 23 10 26 22 4-26-8-40-26-40S30 32 34 58z':'M35 52c0-8 3-12 6-14 12 2 26 0 34-6 5 4 9 10 10 20 5-22-6-36-25-36S30 30 35 52z'}"/><g fill="#22190f"><circle cx="51" cy="56" r="2.8"/><circle cx="69" cy="56" r="2.8"/></g><path d="M46 49q5-3 9 0M65 49q5-3 9 0M60 58l-2 8h4" fill="none" stroke="#22190f" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>${h==='bun'?'<g fill="none" stroke="#22190f" stroke-width="1.6"><circle cx="51" cy="56" r="7.5"/><circle cx="69" cy="56" r="7.5"/><path d="M58.5 56h3"/></g>':''}<ellipse class="mouth" cx="60" cy="73" rx="7" ry="3" fill="#8e2f2f"/></svg>`;
+let T=null,sample,lvl='easy',topic='',hands=true;
+try{lvl=LV[localStorage.getItem(KEY+'-lv')]?localStorage.getItem(KEY+'-lv'):'easy';hands=localStorage.getItem(KEY+'-hands')!=='0'}catch{}
+const brief=()=>`You are playing a person in a spoken conversation, to help an English speaker practise German.
+Your character: ${PEOPLE[T.who].p}
+${T.topic?`The learner would like to talk about: ${JSON.stringify(T.topic)}. Bring it up naturally.`:''}
+Level: ${LV[T.lv][1]}
+
+Sound like a normal person, not a teacher or an assistant. React to what they actually said before anything else. Have opinions, small stories and moods, and remember what was said earlier. Use natural spoken German such as "na ja", "echt?", "ach so" where the level allows. Do not end every turn with a question, do not praise their German and never correct them in "de". If something makes no sense, it was probably misheard: react as a person would ("Wie bitte?") or go with the likely meaning. If they speak English, answer in easy German. Stay in character. Your words are read aloud, so no emoji, no stage directions, no lists.
+
+Answer every turn with only this JSON:
+{"de": what you say, "en": natural English translation, "fix": null or {"better": their last message as a German would say it, "why": one short plain English reason}, "hints": [{"de": a possible reply for the learner at their level, "en": translation}, a second, different one]}
+Use "fix" only for a real mistake or clearly unnatural wording. Their words come from speech recognition, so ignore capitals, punctuation and spelling. "fix" is null on your first turn.
+Now open the conversation in character.`;
+const talkMsgs=()=>[{role:'user',content:brief()},...(T.msgs.length>24?T.msgs.slice(T.msgs.length%2?-23:-24).filter((m,i)=>i||m.r==='them'):T.msgs).map(m=>m.r==='me'?{role:'user',content:m.de}:{role:'assistant',content:JSON.stringify({de:m.de,en:m.en,fix:m.fix||null,hints:m.hints})})];
+let turn=0,ctl=null;
+const talkSay=async(m,rate)=>{const p=PEOPLE[T.who],k=++turn;T.st='speak';drawTalk();
+ const r=rate||(T.lv==='easy'?.85:1);
+ if(tts){try{await viaClaude(m.de,{voice:p.v,rate:r})}catch(e){if(k===turn&&voice&&!/viewer|stop/.test(e?.code||''))await viaBrowser(m.de,r)}}else if(voice)await viaBrowser(m.de,r);
+ if(!T||k!==turn)return;T.st='idle';drawTalk();if(hands&&micOK()&&T.heard&&!document.hidden&&!$('#say')?.value)talkListen(true)};
+const reply=async()=>{const k=++turn,me=T;T.st='think';T.err='';T.hint=false;drawTalk();ctl=new AbortController();
+ try{const x=await sample.json(talkMsgs(),{cache:false,modelTier:'default',signal:ctl.signal});if(T!==me||k!==turn)return;
+  if(typeof x?.de!=='string'||!x.de.trim())throw{code:'bad'};const str=v=>typeof v==='string'?v:'';
+  const last=T.msgs.at(-1);if(last&&x.fix&&str(x.fix.better)&&norm(x.fix.better)!==norm(last.de))last.fixed={better:x.fix.better,why:str(x.fix.why)};
+  const m={r:'them',de:x.de,en:str(x.en),fix:x.fix,hints:(Array.isArray(x.hints)?x.hints:[]).filter(h=>str(h?.de)).slice(0,2).map(h=>({de:h.de,en:str(h.en)}))};T.msgs.push(m);
+  if(snd&&(tts||voice))talkSay(m);else{T.st='idle';drawTalk()}
+ }catch(e){if(T!==me||k!==turn)return;T.st='err';T.err=e?.code==='not_granted'?'Talk needs your permission to use Claude. Tap Try again to allow it.':e?.code==='rate_limited'?'Claude is busy or you’ve reached a limit. Wait a minute, then try again.':'The answer didn’t come through.';drawTalk()}};
+const talkSend=t=>{t=t.trim();if(!t||!T||T.st==='think')return;hush();quiet();if(T.st==='err'&&T.msgs.at(-1)?.r==='me')T.msgs.pop();T.msgs.push({r:'me',de:t.slice(0,600)});const d=day();P.days[d]=(P.days[d]||0)+1;save();reply()};
+const talkListen=auto=>{turn++;quiet();hush();const me=T;T.st='listen';T.live='';T.note='';drawTalk();
+ listen({auto,live:t=>{if(T===me){T.live=t;drawTalk()}},done:x=>{if(T!==me)return;const t=(x[0]||'').trim();if(t){T.heard=true;T.st='idle';talkSend(t)}else{T.st='idle';T.note='I didn’t hear anything. Tap the mic when you’re ready.';drawTalk()}},
+ fail:why=>{if(T!==me)return;T.st='idle';T.note=why==='network'?'The speech service could not be reached. You can type instead.':micOK()?'Tap the mic once more to use Claude’s dictation.':kb?'The mic button is blocked here. Tap the text box and use the microphone on your German keyboard.':'No microphone access here. Allow it in your browser and reload, or type.';drawTalk()}})};
+const TS={think:'Thinking',speak:'Speaking. Tap the mic to cut in',listen:'Listening',idle:'Your turn',err:'Connection trouble'};
+const talkLog=()=>T.msgs.map((m,i)=>m.r==='them'?`<div class="them"><p lang="de">${esc(m.de)}</p>${m.show?`<p class="en">${esc(m.en)}</p>`:''}<div>${say(esc(m.de)).replace('data-a="say"',`data-a="tsay"`).replace(/data-v="[^"]*"/,`data-v="${i}"`)}<button class="lk" data-a="ten" data-v="${i}">${m.show?'Hide English':'Show English'}</button></div></div>`:`<div class="me"><p lang="de">${esc(m.de)}</p>${m.fixed?`<p class="fix">A German would say: <b lang="de">${esc(m.fixed.better)}</b><br>${esc(m.fixed.why)}</p>`:''}</div>`).join('')
+ +(T.st==='think'?`<div class="them"><p aria-label="${PEOPLE[T.who].n} is thinking">…</p></div>`:'')+(T.st==='listen'?`<div class="me"><p lang="de">${T.live?esc(T.live):'…'}</p></div>`:'')
+ +(T.st==='err'?`<p>${T.err} <button class="btn p" data-a="tretry">Try again</button></p>`:'')
+ +(T.hint&&T.st!=='think'?`<div class="hint"><b>You could say</b>${T.msgs.findLast(m=>m.r==='them')?.hints.map((h,i)=>`<div>${say(esc(h.de))}<span><b lang="de">${esc(h.de)}</b><br>${esc(h.en)}</span></div>`).join('')||'<p>Anything you like.</p>'}</div>`:'')
+ +(T.note?`<p class="note">${T.note}</p>`:'');
+function drawTalk(){const l=$('#log');if(!l)return;l.innerHTML=talkLog();l.scrollTop=l.scrollHeight;$('#tst').textContent=TS[T.st];$('.who .face').classList.toggle('on',T.st==='speak');
+ const m=$('#tmic');m.hidden=$('[data-a=thands]').hidden=!micOK();m.disabled=T.st==='think'||!T.msgs.length;m.classList.toggle('on',T.st==='listen');m.setAttribute('aria-label',T.st==='listen'?'Stop and send':'Speak');$('#say').placeholder=micOK()?'Or type here':kb?'Use your keyboard’s mic':'Type in German'}
+const talkUI=()=>{const p=PEOPLE[T.who];if(T.end){const f=T.msgs.filter(m=>m.fixed),n=T.msgs.filter(m=>m.r==='me').length;
+  return `<main class="w page"><h2>Tschüss, ${p.n}!</h2><p>You spoke ${n} time${n===1?'':'s'}. ${f.length?'These are worth remembering:':n?'Nothing important to correct.':''}</p><div class="rows">${f.map(m=>`<div>${say(esc(m.fixed.better))}<div><b lang="de">${esc(m.fixed.better)}</b><p>You said: <span lang="de">${esc(m.de)}</span></p><p>${esc(m.fixed.why)}</p></div></div>`).join('')}</div><p style="margin-top:24px"><button class="btn b" data-a="person" data-v="${T.who}">Talk again</button> <button class="btn p" data-a="tleave">Choose someone else</button></p></main>`}
+ return `<main id="talk"><div class="who"><div class="w">${face(p.c,p.h)}<div><h2>${p.n}</h2><p id="tst" aria-live="polite">${TS[T.st]}</p></div><button class="btn p" data-a="tend">Finish</button></div></div><div id="log" class="w" aria-live="polite">${talkLog()}</div>
+ <div class="say-bar"><div class="w"><div class="chips"><button class="chip" data-a="thint">What could I say?</button><button class="chip" data-a="thands" aria-pressed="${hands}">Hands-free ${hands?'on':'off'}</button></div><form id="sayf"><button type="button" id="tmic" class="btn b" data-a="tmic">${MIC}</button><input type="text" id="say" aria-label="Your message" autocomplete="off" autocapitalize="sentences"><button class="btn">Send</button></form></div></div></main>`};
 
 // ---------- Screens ----------
 const SCENE=`<svg viewBox="0 0 1200 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="930" cy="95" r="44" fill="light-dark(#fff3b8,#f3f0da)"/><g fill="light-dark(#fff,#5b6da1)" opacity=".85"><path d="M150 120a30 30 0 0 1 56-14 26 26 0 0 1 44 14 18 18 0 0 1 0 34H150a17 17 0 0 1 0-34z"/><path d="M760 70a22 22 0 0 1 42-10 19 19 0 0 1 32 10 13 13 0 0 1 0 25h-74a12 12 0 0 1 0-25z"/></g>
@@ -269,7 +344,7 @@ const SCENE=`<svg viewBox="0 0 1200 480" preserveAspectRatio="xMidYMax slice" ar
 <path fill="var(--mid)" d="M0 330c200-50 400-20 600-14s420-40 600 0v164H0z"/><path fill="var(--near)" d="M0 400c260-50 420-30 600-26s400-20 600 24v82H0z"/>
 <path fill="var(--road)" d="M585 322h30L960 480H240z"/><path fill="#fff" d="M598 334h4l3 20h-10zM594 368h12l5 30h-22zM586 416h28l12 64h-52z"/>
 <g fill="light-dark(#2f6b36,#10231f)"><path d="M70 262l34 72H86l30 62H24l30-62H36zM1110 246l38 80h-20l34 70h-104l34-70h-20z"/></g></svg>`;
-const head=()=>`<header><div class="w"><b>German road trip</b><nav>${[['home','Lessons'],['practice','Practice'],['words','Words'],['sounds','Sounds']].map(([k,t])=>`<a href="#${k}" ${view===k?'aria-current="page"':''}>${t}</a>`).join('')}</nav><claude-share></claude-share></div></header>`;
+const head=()=>`<header><div class="w"><b>German road trip</b><nav>${[['home','Lessons'],['practice','Practice'],['talk','Talk'],['words','Words'],['sounds','Sounds']].map(([k,t])=>`<a href="#${k}" ${view===k?'aria-current="page"':''}>${t}</a>`).join('')}</nav><claude-share></claude-share></div></header>`;
 const V={
 home(){const n=L.find(l=>!P.done[l.id]),d=due().length,s=streak(),k=seen().length;
  return `<section id="hero">${SCENE}<div class="w"><div class="post"><div class="sign">${n?`<h1>${n.de}</h1><small>${n.en}: 10 words, 4 sentences, about 8 minutes</small><button class="btn" data-a="lesson" data-v="${n.id}">Start this lesson</button>`:`<h1>Geschafft!</h1><small>All 12 lessons done. Keep the words with reviews.</small><button class="btn" data-a="go" data-v="practice">Go to practice</button>`}</div></div></div></section>
@@ -277,7 +352,13 @@ home(){const n=L.find(l=>!P.done[l.id]),d=due().length,s=streak(),k=seen().lengt
  <section class="road"><div class="w"><h2>Your route</h2><p>Drive it in order, or jump to what you need. A red stripe means you’ve left that town.</p><div class="lanes">${L.map(l=>`<button class="sign ${P.done[l.id]?'done':''}" lang="de" data-a="lesson" data-v="${l.id}">${l.de}<small lang="en">${l.en}${P.done[l.id]?' (done)':''}</small></button>`).join('')}</div></div></section>
  <footer><div class="w"><span id="where">${where}</span><button class="lk" data-a="reset">${resetting?'Tap again to erase all progress':'Reset progress'}</button></div></footer>`},
 practice(){const d=due().length,r=(h,p,a,v,x)=>`<div><div><h3>${h}</h3><p>${p}</p></div><button class="btn ${a==='review'?'b':'p'}" data-a="${a}" data-v="${v||''}" ${x?'disabled':''} aria-label="Start: ${h}">Start</button></div>`;
- return `<main class="w page"><h2>Practice</h2><p>Reviews bring each word back just before you’d forget it: after 1, 3, 7, 16, 35 and 80 days. A missed word starts again. The drills use words you’ve met, or the first lessons if you’re new.</p><div class="rows">${r(d?`Review ${d} word${d>1?'s':''}`:'No reviews due',d?'The fastest way to make words stick. Do this first every day.':'Take a lesson, or come back tomorrow.','review','',!d)}${r('der, die or das','Pick the article for 12 nouns.','drill','art')}${can()?r('Listening','Hear a word and find it.','drill','listen'):''}${micOK()?r('Speaking','Say 12 words and sentences and see what was understood.','drill','speak'):''}${r('Writing','Type the German from memory.','drill','type')}${r('Sentence building','Put the words in the right order.','drill','build')}</div>${micOK()?'<p style="margin-top:20px;color:var(--soft);max-width:62ch">Speaking scores show how well speech recognition understood you. They catch wrong or unclear words, not a slight accent. Your browser or Claude turns your voice into text, which may happen online. This page saves only the score.</p>':''}</main>`},
+ return `<main class="w page"><h2>Practice</h2><p>Reviews bring each word back just before you’d forget it: after 1, 3, 7, 16, 35 and 80 days. A missed word starts again. The drills use words you’ve met, or the first lessons if you’re new.</p><div class="rows">${r(d?`Review ${d} word${d>1?'s':''}`:'No reviews due',d?'The fastest way to make words stick. Do this first every day.':'Take a lesson, or come back tomorrow.','review','',!d)}${r('der, die or das','Pick the article for 12 nouns.','drill','art')}${can()?r('Listening','Hear a word and find it.','drill','listen'):''}${speakOK()?r('Speaking','Say 12 words and sentences and see what was understood.','drill','speak'):''}${r('Writing','Type the German from memory.','drill','type')}${r('Sentence building','Put the words in the right order.','drill','build')}</div>${speakOK()?'<p style="margin-top:20px;color:var(--soft);max-width:62ch">Speaking scores show how well speech recognition understood you. They catch wrong or unclear words, not a slight accent. Your browser, keyboard or Claude turns your voice into text, which may happen online. This page saves only the score.</p>':''}</main>`},
+talk(){return `<main class="w page"><h2>Talk to someone</h2><p>Have a real back-and-forth in German, out loud. They answer what you say, and mistakes get a quiet note under your message. Pick a person to start.</p>
+ ${sample?'':`<p><b>${sample===undefined&&window.claude?.use?'Connecting to Claude…':'Conversations need Claude, so open this page on claude.ai while signed in.'}</b></p>`}
+ <div class="people">${Object.entries(PEOPLE).map(([k,p])=>`<button data-a="person" data-v="${k}" ${sample?'':'disabled'}>${face(p.c,p.h)}<span><b>${p.n}</b><strong>${p.w}</strong><small>${p.d}</small></span></button>`).join('')}</div>
+ <h3 style="margin-top:28px">How should they speak?</h3><div class="chips">${Object.entries(LV).map(([k,[n]])=>`<button class="chip" data-a="lvl" data-v="${k}" aria-pressed="${lvl===k}">${n}</button>`).join('')}</div>
+ <label for="topic"><b>Anything you want to talk about?</b> (optional)</label><input type="text" id="topic" maxlength="200" placeholder="My trip to Munich, football, my job…" style="margin-top:8px">
+ <p style="margin-top:20px;color:var(--soft);max-width:62ch">The people are fictional and played by Claude, so talking uses your Claude allowance. The conversation is gone when you leave; nothing you say is saved.</p></main>`},
 words(){return `<main class="w page"><h2>Words</h2><p>Every word in the course. Nouns show their article in colour.</p><input type="search" id="find" placeholder="Search German or English" aria-label="Search words"><div class="chips">${[['','All'],['der','der'],['die','die'],['das','das']].map(([k,t])=>`<button class="chip ${k}" data-a="gen" data-v="${k}" aria-pressed="${gen===k}">${t}</button>`).join('')}</div><div class="rows" id="list"></div></main>`},
 sounds(){return `<main class="w page"><h2>Sounds</h2><p>German is spelled almost exactly as it sounds. Learn these and you can read any word aloud.</p><div class="rows">${SOUNDS.map(([a,b,c,d])=>`<div><div><h3>${a}</h3><p>${b}</p></div><div><b lang="de">${c}</b><p>${d}</p></div>${say(c)}</div>`).join('')}</div></main>`}};
 const list=()=>{const f=norm(find),e=find.trim().toLowerCase(),r=W.filter(w=>(!gen||w.g===gen)&&(!e||f&&norm(w.de).includes(f)||w.en.toLowerCase().includes(e)));
@@ -285,7 +366,7 @@ const list=()=>{const f=norm(find),e=find.trim().toLowerCase(),r=W.filter(w=>(!g
 const opts=(q,f)=>`<div class="opts">${q.o.map((id,i)=>`<button class="opt ${S.a?(id===q.id?'r':id===S.a.given?'x':''):''}" data-a="opt" data-v="${id}" ${S.a?'disabled':''}><kbd>${i+1}</kbd>${f(ID[id])}</button>`).join('')}</div>`;
 const Q={
 intro:(q,o)=>`<p>New word</p><div class="ln">${say(o.de)}<div class="big" lang="de">${col(o)}</div></div><p class="mid">${o.en}</p>${o.pl?`<p style="margin-top:12px;color:var(--soft)">Plural: ${o.pl}</p>`:''}${micOK()?micbox(q.id):''}<button class="btn b" id="go" data-a="next" style="margin-top:28px">Got it</button>`,
-speak:(q,o)=>`<p>Say it out loud</p><div class="ln">${say(o.de)}<div class="big" lang="de">${col(o)}</div></div><p class="mid">${o.en}</p>${can()?`<button class="btn p" data-a="slow" data-v="${o.de}" style="margin-top:14px">Hear it slower</button>`:''}${micbox(q.id)}<button class="btn b" id="go" data-a="next" style="margin-top:28px">${M?.st==='done'||!micOK()?'Continue':'Skip'}</button>`,
+speak:(q,o)=>`<p>Say it out loud</p><div class="ln">${say(o.de)}<div class="big" lang="de">${col(o)}</div></div><p class="mid">${o.en}</p>${can()?`<button class="btn p" data-a="slow" data-v="${o.de}" style="margin-top:14px">Hear it slower</button>`:''}${micbox(q.id)}<button class="btn b" id="go" data-a="next" style="margin-top:28px">${M?.st==='done'||!speakOK()?'Continue':'Skip'}</button>`,
 tip:q=>{const t=L.find(l=>l.id===q.id).tip;return `<div class="tip"><h2>${t[0]}</h2>${t[1]}</div><button class="btn b" id="go" data-a="next" style="margin-top:22px">Continue</button>`},
 mc:(q,o)=>`<p>What does this mean?</p><div class="ln">${say(o.de)}<div class="big" lang="de">${col(o)}</div></div>${opts(q,x=>x.en)}`,
 pick:(q,o)=>`<p>How do you say this in German?</p><div class="ln"><div class="big">${o.en}</div></div>${opts(q,x=>col(x))}`,
@@ -301,15 +382,23 @@ const ses=()=>{const q=S.q[S.i];
  <div class="fb ${S.a&&!S.a.ok?'x':''}" aria-live="polite">${S.a?`<div class="w"><div><strong>${S.a.ok?'Richtig!':'Not quite'}</strong><br>${S.a.note?S.a.note+' ':''}<b lang="de">${col(o)}</b>: ${o.en}</div>${say(o.de)}<button class="btn" id="go" data-a="next">Continue</button></div>`:''}</div></main>`};
 let resetting=false;
 function show(fresh){
+ if(T){app.innerHTML=talkUI();if(!T.end)drawTalk();if(fresh)scrollTo(0,0);return}
  if(S){const old=$('.bar svg')?.style.left;app.innerHTML=ses();const c=$('.bar svg');if(c&&old){const to=c.style.left;c.style.left=old;c.getBoundingClientRect();c.style.left=to}
   const q=S.q[S.i],i=$('#answer');if(i)i.value=S.draft;if(fresh)scrollTo(0,0);
   if(q?.t==='speak'&&$('#mic'))$('#mic').focus({preventScroll:true});else if($('#go'))$('#go').focus({preventScroll:!S.a});else if(i&&fresh)i.focus();
   if(fresh&&q&&!S.a){if(q.t==='intro'||q.t==='speak')auto(ID[q.id].de);if(q.t==='listen')speak(ID[q.id].de)}
- }else{app.innerHTML=head()+V[view]();if(view==='words'){$('#find').value=find;list()}if(fresh)scrollTo(0,0)}}
-const cut=()=>{if(M?.st==='on'){hush();drawMic()}};
+ }else{app.innerHTML=head()+V[view]();if(view==='words'){$('#find').value=find;list()}if(view==='talk')$('#topic').value=topic;if(fresh)scrollTo(0,0)}}
+const cut=()=>{if(M?.st==='on'){hush();drawMic()}if(T&&!T.end){turn++;hush();quiet();if(T.st!=='think'&&T.st!=='err')T.st='idle';drawTalk()}};
+const leave=()=>{turn++;ctl?.abort();hush();quiet();T=null};
 const A={
+person:v=>{if(!sample)return;leave();T={who:v,lv:lvl,topic:topic.trim(),msgs:[],st:'think'};if(voice)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}show(true);reply()},
+lvl:v=>{lvl=v;try{localStorage.setItem(KEY+'-lv',v)}catch{}show()},
+tmic:()=>{if(T.st==='listen')stopMic();else if(T.st!=='think')talkListen()},
+tsay:v=>{if(T.st==='think')return;hush();quiet();talkSay(T.msgs[v],.75)},ten:v=>{T.msgs[v].show=!T.msgs[v].show;const l=$('#log'),y=l.scrollTop;drawTalk();l.scrollTop=y},
+thint:()=>{T.hint=!T.hint;drawTalk()},thands:()=>{hands=!hands;try{localStorage.setItem(KEY+'-hands',hands?'1':'0')}catch{}const b=$('[data-a=thands]');b.textContent='Hands-free '+(hands?'on':'off');b.setAttribute('aria-pressed',hands)},
+tretry:()=>reply(),tend:()=>{turn++;ctl?.abort();hush();quiet();T.end=true;show(true)},tleave:()=>{leave();show(true)},
 lesson,review,drill,next,say:v=>{cut();speak(v)},slow:v=>{cut();speak(v,.6)},
-mic:id=>{if(M?.st==='on')return stopMic();quiet();M={id,st:'on'};drawMic();srOff?listenDict(id):listenSR(id)},
+mic:id=>{if(M?.st==='on')return stopMic();quiet();M={id,st:'on'};drawMic();listen({live:t=>{if(M?.id===id){M.live=t;drawMic()}},done:t=>heard(id,t),fail:why=>{M={id,st:why==='network'?'none':'off',net:why==='network',why};drawMic()}})},
 go:v=>{location.hash=v},quit:()=>{hush();S=null;show(true)},
 gen:v=>{gen=v;show()},
 opt:v=>answer(v===S.q[S.i].id,v),art:v=>answer(v===ID[S.q[S.i].id].g,v),idk:()=>answer(false,''),
@@ -318,24 +407,25 @@ put:v=>{S.put.push(+v);show();$('[data-a=put]:not(.used)')?.focus({preventScroll
 snd:()=>{snd=!snd;try{localStorage.setItem(KEY+'-snd',snd?'1':'0')}catch{}const b=$('[data-a=snd]');b.textContent='Sound '+(snd?'on':'off');b.setAttribute('aria-pressed',snd)},
 reset:()=>{if(resetting){P={...blank(),r:Date.now()};save()}resetting=!resetting;const y=scrollY;show();scrollTo(0,y);if(resetting)setTimeout(()=>{if(resetting){resetting=false;const b=$('[data-a=reset]');if(b)b.textContent='Reset progress'}},5000)}};
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v)});
-app.addEventListener('submit',e=>{e.preventDefault();if(S&&!S.a)checkType($('#answer').value)});
-app.addEventListener('input',e=>{if(e.target.id==='find'){find=e.target.value;list()}if(e.target.id==='answer')S.draft=e.target.value});
+app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='sayf'){const i=$('#say'),v=i.value;if(T&&T.st!=='think'&&v.trim()&&T.msgs.length){i.value='';talkSend(v)}return}if(e.target.id==='kf'){const v=$('#kbi').value;if(v.trim())heard($('#micbox').dataset.id,[v]);return}if(S&&!S.a)checkType($('#answer').value)});
+app.addEventListener('input',e=>{if(e.target.id==='find'){find=e.target.value;list()}if(e.target.id==='topic')topic=e.target.value;if(e.target.id==='say'&&T.st==='listen'){hush();T.st='idle';drawTalk()}if(e.target.id==='answer')S.draft=e.target.value});
 addEventListener('keydown',e=>{if(S&&!S.a&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.target.tagName!=='INPUT'&&/^[1-4]$/.test(e.key))document.querySelectorAll('.opt')[e.key-1]?.click()});
 const route=()=>{const h=location.hash.slice(1);view=V[h]?h:'home'};
-addEventListener('hashchange',()=>{route();hush();S=null;show(true)});
-const boot=d=>{route();if(d?.S&&d.S.q.every(q=>q.t==='tip'||ID[q.id])){S=d.S;S.said||={};if(S.last){const{id,...x}=S.last;M={id,st:'done',...x}}}if(d){find=d.find||'';gen=d.gen||''}show()};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,find,gen}));
+addEventListener('hashchange',()=>{route();leave();S=null;show(true)});
+const boot=d=>{route();if(d?.S&&d.S.q.every(q=>q.t==='tip'||ID[q.id])){S=d.S;S.said||={};if(S.last){const{id,...x}=S.last;M={id,st:'done',...x}}}if(d){if(d.T&&PEOPLE[d.T.who]&&d.T.msgs.length)T={...d.T,st:d.T.msgs.at(-1).r==='me'?'err':'idle',err:'The page was updated.',live:''};topic=d.topic||'';find=d.find||'';gen=d.gen||''}show()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,T,topic,find,gen}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 // Account storage and Claude's voice, when the page runs on claude.ai
 (async()=>{const c=window.claude;if(!c?.use)return;
- c.use('tts').then(t=>{tts=t;mark();if(t&&!S&&view==='practice')show()}).catch(()=>{});
- c.use('dictation').then(d=>{dict=d;if(d&&!S&&view==='practice')show()}).catch(()=>{});
+ c.use('sample').then(x=>{sample=x;if(!S&&!T&&view==='talk')show()}).catch(()=>{sample=null;if(!S&&!T&&view==='talk')show()});
+ c.use('tts').then(t=>{tts=t;mark();if(t&&!S&&!T&&view==='practice')show()}).catch(()=>{});
+ c.use('dictation').then(d=>{dict=d;if(d&&T&&!T.end)drawTalk();if(d&&!S&&!T&&view==='practice')show()}).catch(()=>{});
  try{const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
   ref=db.doc('data/users/'+id+'/progress');
   ref.onSnapshot(s=>{const r=s.exists?JSON.parse(JSON.stringify(s.data())):null;const was=canon(P);if(r)P=merge(P,{...blank(),...r});
    if(!s.metadata?.fromCache){remote=r?canon(r):'';where='Progress is saved to your account.'}
    try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}
-   if(!S&&was!==canon(P)&&view!=='words')show();const w=$('#where');if(w)w.textContent=where;push()},()=>{ref=null;where='Could not reach your account. Progress is saved in this browser.';const w=$('#where');if(w)w.textContent=where})
+   if(!S&&!T&&was!==canon(P)&&view!=='words'&&view!=='talk')show();const w=$('#where');if(w)w.textContent=where;push()},()=>{ref=null;where='Could not reach your account. Progress is saved in this browser.';const w=$('#where');if(w)w.textContent=where})
  }catch{}})();
 }
 </script></body></html>
