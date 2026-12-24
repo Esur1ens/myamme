@@ -4,3 +4,7 @@ build/
 dist/
 *.spec
 .venv/
+.gradle/
+android/app/src/main/assets/models/
+android/shots/
+local.properties

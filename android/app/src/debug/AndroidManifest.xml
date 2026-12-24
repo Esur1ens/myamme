@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Something to read during the emulator test. Not in the released app. -->
+        <activity android:name="screentranslator.SampleActivity" android:exported="true" android:launchMode="singleTask" />
+    </application>
+</manifest>
