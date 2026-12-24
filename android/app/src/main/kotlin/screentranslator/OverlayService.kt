@@ -56,6 +56,7 @@ class OverlayService : Service() {
     private var screen = Box(0, 0, 1, 1)
     private var busy = false
     private var replying = false
+    private var boxWaiting = false
 
     private val reader: TextReader by lazy { // first used on the worker thread; loading takes a moment
         Models.reader(::unpack) { name, e -> Log.w(TAG, "Alphabet $name unavailable", e) }
@@ -210,11 +211,17 @@ class OverlayService : Service() {
     private fun reply() = startActivity(
         Intent(this, ReplyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
-    /** While the reply window is open, keep the translation off the keyboard. */
+    /** The box would catch touches meant for the keyboard, so it steps aside during a reply. */
     fun replying(open: Boolean) {
         replying = open
-        if (!box.visible) return
-        if (open) pauseReading() else open(box.area)
+        if (open && box.visible) {
+            pauseReading()
+            box.hide()
+            boxWaiting = true
+        } else if (!open && boxWaiting) {
+            boxWaiting = false
+            open(prefs.box ?: box.area)
+        }
     }
 
     fun languageChanged() {

@@ -134,13 +134,15 @@ def main():
     shell("input text 'hello%sthere'")
     time.sleep(3)
     shot("5-reply")
+    assert not edges(), "The box is in the way of the keyboard"
     x, y = find("Reply language|Same as screen")
     shell(f"input tap {x} {y}")
     tap("^Morse code$")
     find(r"^\.\.\.\. \. \.-")
     shot("6-reply-morse")
     tap("^Copy$")
-    time.sleep(1)
+    time.sleep(2)
+    assert edges() == after, "The box did not come back after replying"
 
     adb("logcat", "-c")
     shell("settings put system accelerometer_rotation 0; settings put system user_rotation 1")
