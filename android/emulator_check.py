@@ -49,7 +49,7 @@ def find(pattern, seconds=25):
 
 
 def edges():
-    """The box's four edge windows as (left, top, right, bottom)."""
+    """The box's edges and corners as (left, top, right, bottom)."""
     return sorted(tuple(map(int, re.findall(r"-?\d+", n["bounds"])))
                   for n in nodes() if "resize the box" in n.get("content-desc", ""))
 
@@ -106,7 +106,7 @@ def main():
     print("Touches inside the box reach the app below")
 
     before = edges()
-    assert len(before) == 4, before
+    assert len(before) == 8, before
     right, bottom = max(e[2] for e in before), max(e[3] for e in before)
     shell(f"input swipe {right - 30} {bottom - 30} {right - 130} {bottom + 90} 600")
     time.sleep(1)

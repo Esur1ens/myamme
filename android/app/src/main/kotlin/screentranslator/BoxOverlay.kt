@@ -69,8 +69,11 @@ class Floating(private val windows: WindowManager, val view: View, touchable: Bo
 }
 
 /**
- * The adjustable box. It is made of four thin edge windows and a tab, with no
- * window in the middle, so touches inside it reach the app underneath.
+ * The adjustable box. It is made of thin edges, corners and a tab, with no window
+ * in the middle, so touches inside it reach the app underneath.
+ *
+ * Android can drop a touch when the window under the finger changes size, so each
+ * part is laid out to only ever move, not resize, while it is the one being dragged.
  */
 @SuppressLint("ClickableViewAccessibility", "ViewConstructor")
 class BoxOverlay(
@@ -82,9 +85,9 @@ class BoxOverlay(
     onReply: () -> Unit,
     onClose: () -> Unit,
 ) {
-    private val grip = context.dp(18) // easy to touch; only its inner part is drawn
+    private val grip = context.dp(22) // easy to touch; only its inner part is drawn
+    private val inside = context.dp(10) // corners reach a little into the box
     private val margin = context.dp(12)
-    private val corner = context.dp(30)
     private val tabHeight = context.dp(44)
     private val tabWidth = context.dp(208)
     private val minWidth = context.dp(110)
@@ -94,7 +97,9 @@ class BoxOverlay(
     var area = Box(0, 0, minWidth, minHeight)
         private set
 
-    private val edges = listOf("t", "b", "l", "r").associateWith { side -> Floating(windows, Edge(side)) }
+    // Corners come last so they sit on top of the edges.
+    private val handles = listOf("t", "b", "l", "r", "tl", "tr", "bl", "br")
+        .associateWith { sides -> Floating(windows, Handle(sides)) }
     private val tab = Floating(windows, LinearLayout(context).apply {
         background = rounded(ACCENT, context.dp(8))
         val move = label("✥  Move", "Drag to move the box", 1.3f) {}
@@ -105,7 +110,7 @@ class BoxOverlay(
     })
 
     val visible get() = tab.visible
-    fun offset() = edges.getValue("t").offset()
+    fun offset() = handles.getValue("t").offset()
 
     private fun label(words: String, description: String, share: Float, onClick: () -> Unit) =
         TextView(context).apply {
@@ -128,10 +133,15 @@ class BoxOverlay(
         val s = screen()
         area = Geometry.clamp(wanted, room(), minWidth, minHeight)
         val a = area
-        edges.getValue("t").show(Box(a.x - grip, a.y - grip, a.width + 2 * grip, grip))
-        edges.getValue("b").show(Box(a.x - grip, a.bottom, a.width + 2 * grip, grip))
-        edges.getValue("l").show(Box(a.x - grip, a.y, grip, a.height))
-        edges.getValue("r").show(Box(a.right, a.y, grip, a.height))
+        val corner = grip + inside
+        for ((sides, handle) in handles) handle.show(when (sides) {
+            "t" -> Box(a.x, a.y - grip, a.width, grip)
+            "b" -> Box(a.x, a.bottom, a.width, grip)
+            "l" -> Box(a.x - grip, a.y, grip, a.height)
+            "r" -> Box(a.right, a.y, grip, a.height)
+            else -> Box(if ('l' in sides) a.x - grip else a.right - inside,
+                if ('t' in sides) a.y - grip else a.bottom - inside, corner, corner)
+        })
         val above = a.y - grip - tabHeight
         val below = a.bottom + grip
         val y = if (above >= s.y) above else if (below + tabHeight <= s.bottom) below else a.y
@@ -140,7 +150,7 @@ class BoxOverlay(
 
     fun hide() {
         dragging = null
-        edges.values.forEach { it.hide() }
+        handles.values.forEach { it.hide() }
         tab.hide()
     }
 
@@ -169,12 +179,12 @@ class BoxOverlay(
         return true
     }
 
-    private inner class Edge(private val side: String) : View(context) {
+    private inner class Handle(private val sides: String) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT }
         private val line = context.dp(4).toFloat()
 
         init {
-            contentDescription = "Drag to resize the box"
+            contentDescription = if (sides.length == 2) "Drag the corner to resize the box" else "Drag to resize the box"
         }
 
         override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
@@ -185,28 +195,18 @@ class BoxOverlay(
         override fun onDraw(canvas: Canvas) {
             val w = width.toFloat()
             val h = height.toFloat()
-            val inset = grip - line
-            when (side) {
-                "t" -> canvas.drawRect(inset, h - line, w - inset, h, paint)
-                "b" -> canvas.drawRect(inset, 0f, w - inset, line, paint)
+            when (sides) {
+                "t" -> canvas.drawRect(0f, h - line, w, h, paint)
+                "b" -> canvas.drawRect(0f, 0f, w, line, paint)
                 "l" -> canvas.drawRect(w - line, 0f, w, h, paint)
-                else -> canvas.drawRect(0f, 0f, line, h, paint)
-            }
-            if (side == "t" || side == "b") { // round handles on the corners
-                val y = if (side == "t") h - line / 2 else line / 2
-                canvas.drawCircle(grip - line / 2, y, line * 2, paint)
-                canvas.drawCircle(w - grip + line / 2, y, line * 2, paint)
+                "r" -> canvas.drawRect(0f, 0f, line, h, paint)
+                else -> canvas.drawCircle(
+                    if ('l' in sides) grip - line / 2 else w - grip + line / 2,
+                    if ('t' in sides) grip - line / 2 else h - grip + line / 2, line * 2, paint)
             }
         }
 
-        override fun onTouchEvent(event: MotionEvent): Boolean {
-            val sides = if (side == "t" || side == "b") {
-                side + if (event.x < corner) "l" else if (event.x > width - corner) "r" else ""
-            } else {
-                (if (event.y < corner / 2) "t" else if (event.y > height - corner / 2) "b" else "") + side
-            }
-            return drag(sides, event)
-        }
+        override fun onTouchEvent(event: MotionEvent) = drag(sides, event)
     }
 }
 
