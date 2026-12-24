@@ -41,9 +41,20 @@ def _marks(shapes):
         else:
             return None
     dashes = [m[2] for m in marks if m[4] == "-"]
-    if not dashes or max(dashes) > 1.5 * min(dashes) or min(dashes) < 1.2 * size:
+    if not dashes or min(dashes) < 1.2 * size:
         return None
-    return marks
+    return _split_joined(marks, min(dashes))
+
+
+def _split_joined(marks, unit):
+    """In some fonts neighbouring long dashes touch and look like one stroke."""
+    out = []
+    for x, y, w, h, kind in marks:
+        count = max(1, round(w / unit)) if kind == "-" else 1
+        if kind == "-" and (count > 5 or abs(w / count - unit) > 0.35 * unit):
+            return None
+        out += [(x + i * w / count, y, w / count, h, kind) for i in range(count)]
+    return out
 
 
 def _shapes(image: np.ndarray) -> list[tuple[int, int, int, int, int]]:

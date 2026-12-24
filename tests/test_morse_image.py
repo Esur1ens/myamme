@@ -35,3 +35,23 @@ def test_everything_else_is_none(render, text):
 def test_noise_is_none():
     noise = np.random.default_rng(1).integers(0, 255, (120, 300, 3), dtype=np.uint8)
     assert read_morse(noise) is None
+
+
+@pytest.mark.parametrize("dot,dash,inside,between", [(3, 20, 0, 6), (7, 10, 1, 6), (3, 20, 2, 8)])
+def test_dashes_that_touch(dot, dash, inside, between):
+    """Windows' own font leaves no space between long dashes."""
+    image = np.full((50, 700, 3), 30, np.uint8)
+    x = 15
+    for word in encode("morse", "MEET ME AT NOON").split(" / "):
+        for letter in word.split():
+            for mark in letter:
+                width = dash if mark == "-" else dot
+                height = 2 if mark == "-" else dot
+                bottom = 24 if mark == "-" else 33  # dots sit on the baseline
+                image[bottom - height:bottom, x:x + width] = 240
+                x += width + (inside if mark == "-" else 2)
+            x += between
+        for i in range(16):
+            image[32 - i, x + i // 3:x + i // 3 + 2] = 240
+        x += 6 + between
+    assert decode("morse", read_morse(image)) == "MEET ME AT NOON"

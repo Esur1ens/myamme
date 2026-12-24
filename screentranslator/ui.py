@@ -262,6 +262,7 @@ class ReplyBox(QWidget):
         self.preview = QLabel()
         self.preview.setWordWrap(True)
         self.preview.setTextFormat(Qt.TextFormat.PlainText)
+        self.preview.setStyleSheet("font-size: 15px;")
         self.preview.setMinimumHeight(28)
         self.hint = QLabel("Enter pastes it, you press send. Esc closes.")
         self.hint.setStyleSheet("color: #aab0bd; font-size: 12px;")
