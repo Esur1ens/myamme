@@ -78,6 +78,8 @@ def sample(text):
 
 
 def main():
+    # A busy emulator's own apps can freeze and cover ours with a message.
+    shell("settings put global hide_error_dialogs 1")
     adb("install", "-r", sys.argv[1])
     shell(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
     shell(f"appops set {APP} PROJECT_MEDIA allow")  # stands in for tapping Android's own prompt
@@ -158,6 +160,8 @@ def main():
     assert not any("Drag to move" in n.get("content-desc", "") for n in nodes()), "The box did not close"
     if re.search(rf"Process: {re.escape(APP)}", log()):
         raise AssertionError("The app crashed")
+    if f"ANR in {APP}" in adb("logcat", "-d", "-s", "ActivityManager:E").decode(errors="replace"):
+        raise AssertionError("The app froze")
     print("All good")
 
 
