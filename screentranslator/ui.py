@@ -280,7 +280,7 @@ class ReplyBox(QWidget):
         self._result = ""
         self._paste_when_ready = False
         self._last_seen = ""
-        self._timer = QTimer(self, singleShot=True, interval=350)
+        self._timer = QTimer(self, singleShot=True, interval=600)
         self._timer.timeout.connect(self._request)
         self.input.textChanged.connect(self._edited)
         self.input.returnPressed.connect(self._enter)
