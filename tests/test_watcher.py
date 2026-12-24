@@ -66,9 +66,9 @@ def test_waits_for_a_scrolling_chat_to_settle():
     for step in range(1, 4):  # changes every half second
         now[0], reader.text = step * 0.5, f"hola {step}"
         assert watcher.process(image(step)) is None
-    now[0] = 2.0
+    now[0] = 1.8
     assert watcher.process(image(3)) is None
-    now[0] = 2.5
+    now[0] = 2.0
     assert watcher.process(image(3)).translated == "<hola 3>"
     assert translator.calls == ["hola", "hola 3"]
 
@@ -80,7 +80,7 @@ def test_chat_that_never_stops_is_still_translated():
     for step in range(1, 25):  # twelve seconds of constant change
         now[0], reader.text = step * 0.5, f"hola {step}"
         watcher.process(image(step))
-    assert 3 <= len(translator.calls) <= 4
+    assert 5 <= len(translator.calls) <= 7
 
 
 def test_text_disappearing_clears_the_panel():

@@ -1,6 +1,9 @@
 # Screen Translator
 
-Translates text anywhere on your screen, and translates what you type back. There is an app for Windows and one for Android.
+Translates text on your screen, and translates what you type back.
+
+- **Windows:** German and English, entirely on your computer. No Google, no internet needed.
+- **Android:** many languages, through Google Translate.
 
 ## Android
 
@@ -19,7 +22,7 @@ Tap the blue **T** button to show or hide the box. Drag the box's tab to move it
 
 1. On GitHub, open **Actions**, pick the newest green **Build apps** run, and download **ScreenTranslator** at the bottom.
 2. Unzip it and run `ScreenTranslator.exe`. Windows may warn that the app is from an unknown publisher; choose **More info**, then **Run anyway**.
-3. Pick the language you read.
+3. Pick the language you read, English or German.
 
 ### Use it
 
@@ -30,14 +33,16 @@ Tap the blue **T** button to show or hide the box. Drag the box's tab to move it
 | **Ctrl+F10** | Pause or resume |
 
 - **Adjust the box:** drag its **Move** tab to move it, or any edge or corner to resize it. **×** closes it. Clicks inside the box go to the app underneath.
-- **Reply language:** follows whatever was last read, or pick one from the list.
+- **What it translates:** German lines. Lines already in your language, or in any other language, are left as they are.
+- **Replies:** come out in German. Pick a code from the list to reply in that instead.
 - **Codes:** Morse, binary, hexadecimal and Base64 are recognised on screen and decoded. You can reply in any of them, and in ROT13.
 - The blue **T** icon near the clock has the same actions, plus your language and Quit.
 
 ## Good to know
 
-- Pictures of your screen never leave your device. The text that was read, and replies you type, go to Google Translate. Replies in a code stay on your device.
-- It uses Google's free, unofficial address, which could change or limit heavy use.
+- **Windows:** nothing you read or type leaves your computer.
+- **Android:** pictures of your screen never leave your phone, but the text that was read and replies you type go to Google Translate's free, unofficial address, which can limit heavy use. Replies in a code stay on your phone.
+- The German translator can be wrong, especially with slang. Common chat phrases live in `screentranslator/phrases.py` and are easy to add to.
 - On Windows, games need windowed or borderless mode. Some anti-cheat systems object to overlays, so check your game's rules first.
 - Very small or stylised text can be misread. Morse needs to be written as dots and dashes, not sound or light.
 - The Windows app needs Windows 10 version 2004 or later.
@@ -45,8 +50,13 @@ Tap the blue **T** button to show or hide the box. Drag the box's tab to move it
 ## Run from source (Windows)
 
 ```
-pip install -r requirements.txt
+pip install -r requirements.txt pyyaml
+python fetch_models.py
 python run.py
 ```
 
 Tests: `pip install pytest pillow`, then `python -m pytest tests`.
+
+## Credits
+
+The Windows app translates with [OPUS-MT](https://github.com/Helsinki-NLP/OPUS-MT-train) by the Language Technology group at the University of Helsinki, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to a smaller format. The phrasebook and the German detector are our own.

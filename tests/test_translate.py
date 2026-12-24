@@ -1,125 +1,111 @@
 import pytest
-import requests
 
-from screentranslator.translate import LANGUAGES, TranslateError, Translator
-
-
-class FakeSession:
-    status_code = 200
-
-    def __init__(self, reply):
-        self.reply, self.calls = reply, []
-
-    def post(self, url, **kwargs):
-        self.calls.append(kwargs)
-        if isinstance(self.reply, Exception):
-            raise self.reply
-        return self
-
-    def raise_for_status(self):
-        pass
-
-    def json(self):
-        return self.reply
+from screentranslator.german import language_of
+from screentranslator.phrases import standard
+from screentranslator.translate import MODELS, TranslateError, Translator
 
 
-GOOD = [[["Hi, friend. ", "Hola amigo. "], ["How are you", "como estas"], [None, None]], None, "es"]
+class FakeModel:
+    def __init__(self):
+        self.asked = []
+
+    def __call__(self, sentences):
+        self.asked.append(list(sentences))
+        return [f"<{s}>" for s in sentences]
 
 
-def test_joins_sentences_and_reports_source():
-    result = Translator(FakeSession(GOOD)).translate("Hola amigo. como estas", "en")
-    assert (result.text, result.source) == ("Hi, friend. How are you", "es")
+@pytest.fixture
+def fake():
+    model = FakeModel()
+    return Translator(lambda folder: model), model
 
 
-def test_repeat_is_cached():
-    session = FakeSession(GOOD)
-    translator = Translator(session)
-    translator.translate("a", "en")
-    translator.translate("a", "en")
-    assert len(session.calls) == 1
+def test_only_german_is_translated(fake):
+    translator, model = fake
+    result = translator.translate("Wo ist dein Auto?\nI am at home\n12:30\n¿Qué pasa, amigo?", "en")
+    assert result.text == "<Wo ist dein Auto?>\nI am at home\n12:30\n¿Qué pasa, amigo?"
+    assert result.source == "de" and model.asked == [["Wo ist dein Auto?"]]
 
 
-@pytest.mark.parametrize("reply", [requests.ConnectionError(), [], None, {"x": 1}, [None, None, "es"]])
-def test_failures_are_one_error_type(reply):
-    with pytest.raises(TranslateError):
-        Translator(FakeSession(reply)).translate("hola", "en")
+def test_each_line_is_translated_once(fake):
+    translator, model = fake
+    translator.translate("Wo ist er?\nIch komme heute", "en")
+    assert translator.translate("Ich komme heute\nIch gehe jetzt", "en").text.count("<") == 2
+    assert model.asked == [["Wo ist er?", "Ich komme heute."], ["Ich gehe jetzt."]]
 
 
-def test_blank_needs_no_network():
-    session = FakeSession(GOOD)
-    assert Translator(session).translate("  ", "en").text == ""
-    assert not session.calls
+def test_names_are_kept_and_sentences_are_separate(fake):
+    translator, _ = fake
+    assert translator.translate("Jolly Uki: Hallo! Ist er da?", "en").text == "Jolly Uki: hello! <Ist er da?>"
 
 
-def test_has_common_languages():
-    assert {"en", "es", "ja", "ko", "ru", "ar", "zh-CN"} <= set(LANGUAGES)
+def test_reading_german_works_the_other_way(fake):
+    translator, _ = fake
+    result = translator.translate("Where is the car?\nIch bin hier", "de")
+    assert result.text == "<Where is the car?>\nIch bin hier" and result.source == "en"
 
 
-class Echo(FakeSession):
-    """Answers like Google: one translated line per line sent."""
-
-    def __init__(self, source="es"):
-        super().__init__(None)
-        self.source = source
-
-    def json(self):
-        text = self.calls[-1]["data"]["q"]
-        return [[[f"<{line}>\n"[:None if i < text.count("\n") else -1], line]
-                 for i, line in enumerate(text.split("\n"))], None, self.source]
-
-    def sent(self):
-        return [call["data"]["q"] for call in self.calls]
+def test_reply_language_can_be_forced(fake):
+    translator, _ = fake
+    assert translator.translate("banana!", "de", source="en").text == "<Banana!>"
 
 
-def test_only_new_lines_are_sent():
-    session = Echo()
-    translator = Translator(session)
-    assert translator.translate("hola\nbuenas", "en").text == "<hola>\n<buenas>"
-    assert translator.translate("buenas\n12:30\nadios", "en").text == "<buenas>\n12:30\n<adios>"
-    assert session.sent() == ["hola\nbuenas", "adios"]
+def test_text_in_neither_language(fake):
+    translator, model = fake
+    assert translator.translate("Привет\n12:30", "en").source == ""
+    assert translator.translate("  ", "en").text == "" and not model.asked
 
 
-def test_lines_without_letters_are_never_sent():
-    session = Echo()
-    assert Translator(session).translate("12:30\n+1 :)", "en").text == "12:30\n+1 :)"
-    assert not session.calls
+def test_broken_model_is_explained():
+    def broken(folder):
+        raise RuntimeError("missing")
+
+    with pytest.raises(TranslateError, match="couldn't start"):
+        Translator(broken).translate("Wo ist er?", "en")
 
 
-def test_reply_with_different_line_count_loses_nothing():
-    session = FakeSession([[["all in one", "x"]], None, "es"])
-    assert "all in one" in Translator(session).translate("uno\ndos", "en").text
+@pytest.mark.parametrize("text, meaning", [
+    ("nein", "no"), ("Nein!", "no!"), ("Ja klar...", "sure..."), ("geil", "awesome"), ("Alles gut?", "you good?"),
+])
+def test_phrasebook(text, meaning, fake):
+    translator, model = fake
+    assert translator.translate(text, "en").text == meaning and not model.asked
 
 
-def test_new_english_line_does_not_change_the_chat_language():
-    session = Echo("es")
-    translator = Translator(session)
-    translator.translate("hola amigo\nbuenas noches", "en")
-    session.source = "en"
-    assert translator.translate("hola amigo\nbuenas noches\nok bye", "en").source == "es"
+@pytest.mark.parametrize("text, source, plain", [
+    ("hast du bock zu zocken", "de", "Hast du Lust zu spielen?"),
+    ("ich hab keinen bock mehr", "de", "Ich habe keine Lust mehr."),
+    ("bist du dumm", "de", "Bist du dumm?"), ("kann ich mitspielen", "de", "Kann ich mitspielen?"), ("wir haben gewonnen!", "de", "Wir haben gewonnen!"),
+    ("where r u rn", "en", "Where are you right now?"), ("i cant come", "en", "I can't come."),
+])
+def test_chat_style_is_made_standard(text, source, plain):
+    assert standard(text, source) == plain
 
 
-def test_long_text_is_sent_in_parts():
-    session = Echo()
-    text = "\n".join(f"linea {i} " + "x" * 90 for i in range(100))
-    assert Translator(session).translate(text, "en").text.count("\n") == 99
-    assert len(session.calls) == 3 and all(len(q) <= 4500 for q in session.sent())
+@pytest.mark.parametrize("line", [
+    "was machst du", "wo bist du", "bin gleich da", "keine ahnung", "ja klar", "digga was los", "komm mal rein",
+    "Hast du das gesehen?", "ich auch", "nein", "gute nacht", "alles gut", "Bis später!", "Das war so gut",
+    "Schmetterling", "was ist das", "geil", "kannst du mir helfen", "so ein mist", "Entschuldigung", "war das gut?",
+    "Rilert ist im Spiel", "danke dir bro", "warum nicht", "hab ich doch gesagt", "Wir sehen uns morgen",
+])
+def test_recognises_german(line):
+    assert language_of(line) == "de"
 
 
-@pytest.mark.parametrize("status", [302, 429])
-def test_too_many_requests_stops_all_asking_for_a_while(status):
-    now = [0.0]
-    session = Echo()
-    session.status_code = status
-    translator = Translator(session, clock=lambda: now[0])
-    with pytest.raises(TranslateError, match="limiting requests, next try in 30 s"):
-        translator.translate("hola", "en")
-    now[0] = 20
-    with pytest.raises(TranslateError, match="next try in 10 s"):
-        translator.translate("otra cosa", "en")
-    assert len(session.calls) == 1
-    now[0] = 31
-    with pytest.raises(TranslateError, match="next try in 60 s"):  # still blocked: wait longer
-        translator.translate("hola", "en")
-    session.status_code = 200
-    now[0] = 92
-    assert translator.translate("hola", "en").text == "<hola>"
+@pytest.mark.parametrize("line", [
+    "what are you doing", "wtf", "I beat it already", "Watchu doing", "Kitty right next to me eating", "But you!",
+    "I will die", "was that good?", "man that was bad", "impressed", "gg", "ok", "lol", "xd", "brb", "12:30",
+    "hola que tal", "où est la gare", "come on", "it was so warm", "sure", "the kind man", "Valorant", "Discord",
+    "no way", "am I late", "his name is Max", "1 image", "Add Friends", "Messages",
+])
+def test_leaves_everything_else_alone(line):
+    assert language_of(line) != "de"
+
+
+@pytest.mark.skipif(not (MODELS / "de-en" / "target.spm").exists(), reason="run fetch_models.py first")
+def test_real_models():
+    translator = Translator()
+    english = translator.translate("Marco: Wo bist du?\nIch komme in fünf Minuten.", "en").text.lower()
+    assert "marco: where are you?" in english and "five minutes" in english
+    german = translator.translate("I am on my way, wait for me.", "de", source="en").text.lower()
+    assert "weg" in german and "wart" in german

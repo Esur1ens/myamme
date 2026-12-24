@@ -17,13 +17,13 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - run: pip install -r requirements.txt pytest pillow pyinstaller
+      - run: pip install -r requirements.txt pytest pillow pyinstaller pyyaml
+      - name: Fetch the German translator so it ships with the app
+        run: python fetch_models.py
       - name: Test
         run: python -m pytest -q tests
-      - name: Fetch the extra alphabets so they ship with the app
-        run: python -c "from screentranslator import ocr; [ocr._load_pack(n) for n in ocr.EXTRA_PACKS]"
       - name: Build
-        run: pyinstaller --noconfirm --windowed --name ScreenTranslator --collect-all rapidocr run.py
+        run: pyinstaller --noconfirm --windowed --name ScreenTranslator --collect-all rapidocr --collect-all ctranslate2 --add-data "screentranslator/models;screentranslator/models" run.py
       - name: Check the built app can read
         shell: pwsh
         run: |

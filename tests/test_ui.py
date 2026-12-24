@@ -47,7 +47,7 @@ def test_panel_sits_beside_the_box(box):
 
 def test_settings_round_trip_and_damage(tmp_path):
     path = tmp_path / "a" / "settings.json"
-    saved = settings.Settings("en", "morse", "es", (1, 2, 300, 200))
+    saved = settings.Settings("en", "morse", "de", (1, 2, 300, 200))
     settings.save(path, saved)
     assert settings.load(path) == saved
     for bad in ("{", "[]", json.dumps({"my_language": [], "box": [1, "x"], "reply_language": 3})):
@@ -83,7 +83,7 @@ def _reply(qapp):
     asked, accepted = [], []
     box.translate_requested.connect(lambda *a: asked.append(a))
     box.accepted.connect(accepted.append)
-    box.open("auto", "es", QPoint(400, 300))
+    box.open("auto", "de", QPoint(400, 300))
     return box, asked, accepted
 
 
@@ -91,7 +91,7 @@ def test_enter_before_translation_waits_then_pastes(qapp):
     box, asked, accepted = _reply(qapp)
     QTest.keyClicks(box.input, "hello")
     QTest.keyClick(box.input, Qt.Key.Key_Return)
-    assert asked[-1][1:] == ("hello", "es") and accepted == []
+    assert asked[-1][1:] == ("hello", "de") and accepted == []
     box.deliver(asked[-1][0] - 1, "old", "")
     assert accepted == []
     box.deliver(asked[-1][0], "hola", "")
@@ -111,7 +111,7 @@ def test_editing_after_enter_cancels_the_paste(qapp):
 def test_whole_app_reads_then_replies(qapp, tmp_path, render, monkeypatch):
     class Fake:
         def translate(self, text, target, source="auto"):
-            return Result(f"{target}:{text}", "es")
+            return Result(f"{target}:{text}", "de")
 
     class FakeReader:
         revision, note = 0, ""
@@ -132,12 +132,12 @@ def test_whole_app_reads_then_replies(qapp, tmp_path, render, monkeypatch):
 
     app.watch((100, 100, 300, 150))
     wait(lambda: "en:hola" in app.panel.label.text())
-    assert "Spanish" in app.panel.label.text()
-    assert app.settings.last_seen == "es"
+    assert "German" in app.panel.label.text()
+    assert app.settings.last_seen == "de"
 
     app.open_reply()
     QTest.keyClicks(app.reply.input, "hello")
-    wait(lambda: app.reply.preview.text() == "es:hello")
+    wait(lambda: app.reply.preview.text() == "de:hello")
     app.reply.language.setCurrentIndex(app.reply.language.findData("morse"))
     wait(lambda: app.reply.preview.text().startswith("...."))
     pasted = []

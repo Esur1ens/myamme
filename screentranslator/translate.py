@@ -1,31 +1,21 @@
-"""Online translation. Only text is ever sent, never pictures."""
+"""German and English translation that runs entirely on this computer."""
 
+import re
 import threading
-import time
 from collections import OrderedDict
 from dataclasses import dataclass
+from pathlib import Path
 
-import requests
+from .german import language_of
+from .phrases import look_up, standard
 
-# Google's keyless endpoint: free, but unofficial, so it could change or rate-limit.
-_URL = "https://translate.googleapis.com/translate_a/single"
+LANGUAGES = {"de": "German", "en": "English"}
+MODELS = Path(__file__).parent / "models"
 
-LANGUAGES = {
-    "af": "Afrikaans", "sq": "Albanian", "ar": "Arabic", "be": "Belarusian",
-    "bg": "Bulgarian", "ca": "Catalan", "zh-CN": "Chinese (Simplified)",
-    "zh-TW": "Chinese (Traditional)", "hr": "Croatian", "cs": "Czech",
-    "da": "Danish", "nl": "Dutch", "en": "English", "et": "Estonian",
-    "tl": "Filipino", "fi": "Finnish", "fr": "French", "de": "German",
-    "el": "Greek", "he": "Hebrew", "hi": "Hindi", "hu": "Hungarian",
-    "is": "Icelandic", "id": "Indonesian", "ga": "Irish", "it": "Italian",
-    "ja": "Japanese", "ko": "Korean", "la": "Latin", "lv": "Latvian",
-    "lt": "Lithuanian", "ms": "Malay", "mr": "Marathi", "no": "Norwegian",
-    "fa": "Persian", "pl": "Polish", "pt": "Portuguese", "ro": "Romanian",
-    "ru": "Russian", "sr": "Serbian", "sk": "Slovak", "sl": "Slovenian",
-    "es": "Spanish", "sw": "Swahili", "sv": "Swedish", "ta": "Tamil",
-    "te": "Telugu", "th": "Thai", "tr": "Turkish", "uk": "Ukrainian",
-    "ur": "Urdu", "vi": "Vietnamese", "cy": "Welsh",
-}
+# "Name: message", as chats show it. Names must not be translated.
+_SPEAKER = re.compile(r"^(\S+(?: \S+)?: +)(?=\S)")
+_FORMAL = re.compile(r"\b(?:Sie|Ihnen|Ihr(?:e[mnrs]?)?)\b")
+_SENTENCES = re.compile(r"(?<=[.!?…]) +(?=\S)")
 
 
 class TranslateError(Exception):
@@ -35,102 +25,96 @@ class TranslateError(Exception):
 @dataclass(frozen=True)
 class Result:
     text: str
-    source: str
+    source: str  # "de", "en", or "" when it is neither
+
+
+def other(language: str) -> str:
+    return "en" if language == "de" else "de"
 
 
 class Translator:
-    """Remembers every line it has translated, so only new lines are sent."""
+    """Remembers every line it has translated, so only new lines take any work."""
 
-    def __init__(self, session=None, clock=time.monotonic):
-        self._session = session or requests.Session()
-        self._clock = clock
+    def __init__(self, load=None):
+        self._load = load or Model
+        self._models: dict[str, object] = {}
         self._cache: OrderedDict = OrderedDict()
         self._lock = threading.Lock()
-        self._blocked_until = float("-inf")
-        self._block = 0.0
 
     def translate(self, text: str, target: str, source: str = "auto") -> Result:
+        """Lines already in the target language, or in neither, are left alone."""
         lines = [" ".join(line.split()) for line in text.strip().splitlines()]
-        # Times, scores and emoji have nothing to translate.
-        wanted = list(dict.fromkeys(line for line in lines if any(c.isalpha() for c in line)))
-        done: dict[str, Result] = {}
+        foreign = other(target)
+        languages = [language_of(_SPEAKER.sub("", line)) if source == "auto" else source for line in lines]
+        new = [line for line, language in dict(zip(lines, languages)).items()
+               if language == foreign and not self._known(line, target)]
+        if new:
+            self._translate_new(new, target)
         with self._lock:
-            for line in wanted:
-                if (line, target, source) in self._cache:
-                    self._cache.move_to_end((line, target, source))
-                    done[line] = self._cache[line, target, source]
-        for batch in _batches([line for line in wanted if line not in done]):
-            done.update(self._translate_new(batch, target, source))
-        shown = "\n".join(done[line].text if line in done else line for line in lines)
-        return Result(shown, _main_source(done, target) if done else source)
+            shown = [self._cache.get((line, target), line) if language == foreign else line
+                     for line, language in zip(lines, languages)]
+        found = foreign if foreign in languages else target if target in languages else ""
+        return Result("\n".join(shown), found)
 
-    def _translate_new(self, lines: list[str], target: str, source: str) -> dict[str, Result]:
-        reply = self._ask("\n".join(lines), target, source)
-        translated = reply.text.split("\n")
-        if len(translated) != len(lines):
-            # Can't tell which line is which: show it all in the first one's place.
-            translated = [reply.text] + [""] * (len(lines) - 1)
-        results = {line: Result(words.strip(), reply.source) for line, words in zip(lines, translated)}
+    def _known(self, line: str, target: str) -> bool:
         with self._lock:
-            for line, result in results.items():
-                self._cache[line, target, source] = result
+            if (line, target) not in self._cache:
+                return False
+            self._cache.move_to_end((line, target))
+            return True
+
+    def _translate_new(self, lines: list[str], target: str) -> None:
+        # The model works one sentence at a time.
+        jobs = []
+        for line in lines:
+            speaker = _SPEAKER.match(line)
+            start = speaker.group(1) if speaker else ""
+            jobs.append((line, start, _SENTENCES.split(line[len(start):])))
+        source = other(target)
+        every = list(dict.fromkeys(s for _, _, sentences in jobs for s in sentences))
+        answers = {s: found for s in every if (found := look_up(s, source)) is not None}
+        rest = [s for s in every if s not in answers]
+        try:
+            for s, answer in zip(rest, self._model(target)([standard(s, source) for s in rest]) if rest else []):
+                # Only keep the full stop if the writer used one.
+                answers[s] = answer if s.endswith(".") else answer.removesuffix(".")
+        except Exception as e:  # a missing or damaged model must not stop the app
+            raise TranslateError("The German translator couldn't start") from e
+        with self._lock:
+            for line, start, sentences in jobs:
+                self._cache[line, target] = start + " ".join(answers[s] for s in sentences)
             while len(self._cache) > 2000:
                 self._cache.popitem(last=False)
-        return results
 
-    def _ask(self, text: str, target: str, source: str) -> Result:
+    def _model(self, target: str):
         with self._lock:
-            left = self._blocked_until - self._clock()
-        if left > 0:  # asking again now would only make the block last longer
-            raise TranslateError(_busy(left))
-        try:
-            response = self._session.post(
-                _URL,
-                params={"client": "gtx", "sl": source, "tl": target, "dt": "t"},
-                data={"q": text},
-                headers={"User-Agent": "Mozilla/5.0"},
-                timeout=8,
-                allow_redirects=False,
-            )
-            if response.status_code in (302, 429):  # how Google says "too many requests"
-                with self._lock:
-                    self._block = min(max(30.0, self._block * 2), 600.0)
-                    self._blocked_until = self._clock() + self._block
-                    raise TranslateError(_busy(self._block))
-            response.raise_for_status()
-            reply = response.json()
-            result = Result("".join(part[0] for part in reply[0] if part and part[0]), str(reply[2] or source))
-        except requests.RequestException as e:
-            raise TranslateError("Can't reach the translator") from e
-        except (ValueError, TypeError, KeyError, IndexError) as e:
-            raise TranslateError("The translator sent an unexpected reply") from e
-        with self._lock:
-            self._block = 0.0
-        return result
+            if target not in self._models:
+                self._models[target] = self._load(MODELS / f"{other(target)}-{target}")
+            return self._models[target]
 
 
-def _busy(seconds: float) -> str:
-    wait = f"{round(seconds / 60)} min" if seconds >= 90 else f"{max(1, round(seconds))} s"
-    return f"Google is limiting requests, next try in {wait}"
+class Model:
+    """One direction of the OPUS-MT model from the University of Helsinki."""
+
+    def __init__(self, folder: Path):
+        import ctranslate2
+        import sentencepiece
+
+        self._translator = ctranslate2.Translator(str(folder), device="cpu", compute_type="int8")
+        self._split = sentencepiece.SentencePieceProcessor(model_file=str(folder / "source.spm"))
+        self._join = sentencepiece.SentencePieceProcessor(model_file=str(folder / "target.spm"))
+
+    def __call__(self, sentences: list[str]) -> list[str]:
+        pieces = [self._split.encode(s, out_type=str)[:400] for s in sentences]
+        results = self._translator.translate_batch(
+            pieces, beam_size=4, num_hypotheses=4, max_decoding_length=400, no_repeat_ngram_size=4)
+        return [informal([self._join.decode(h) for h in r.hypotheses]) for r in results]
 
 
-def _batches(lines: list[str], limit: int = 4500):
-    batch, size = [], 0
-    for line in lines:
-        line_size = len(line) + 1
-        if batch and size + line_size > limit:
-            yield batch
-            batch, size = [], 0
-        batch.append(line)
-        size += line_size
-    if batch:
-        yield batch
-
-
-def _main_source(done: dict[str, Result], target: str) -> str:
-    """The language most of the text is in, preferring ones that needed translating."""
-    sizes: dict[str, int] = {}
-    for line, result in done.items():
-        sizes[result.source] = sizes.get(result.source, 0) + len(line)
-    foreign = {source: size for source, size in sizes.items() if source != target}
-    return max(foreign or sizes, key=(foreign or sizes).get)
+def informal(choices: list[str]) -> str:
+    """The best translation, preferring the friendly "du" when the runners-up have it."""
+    if _FORMAL.search(choices[0]):
+        for choice in choices[1:]:
+            if re.search(r"\b(?:du|dich|dir|dein\w*|ihr|euch)\b", choice, re.IGNORECASE) and not _FORMAL.search(choice):
+                return choice
+    return choices[0]

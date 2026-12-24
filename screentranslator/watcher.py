@@ -19,11 +19,11 @@ class Update:
     note: str = ""
 
 
-# New text has to stay the same this long before it is sent, so that a chat that
-# is still scrolling isn't translated line by line. A chat that never stops is
+# New text has to stay the same this long before it is translated, so that a chat
+# that is still scrolling isn't translated half-finished. A chat that never stops is
 # translated every MAX_WAIT.
-SETTLE = 1.0
-MAX_WAIT = 4.0
+SETTLE = 0.5
+MAX_WAIT = 2.0
 
 
 class Watcher:

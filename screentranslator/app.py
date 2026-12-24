@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QMessageBox, QS
 
 from . import codes, geometry, settings as settings_file, win
 from .ocr import Reader
-from .translate import LANGUAGES, TranslateError, Translator
+from .translate import LANGUAGES, TranslateError, Translator, other
 from .ui import AreaPicker, BoxFrame, Panel, ReplyBox, language_name, screen_of
 from .watcher import Watcher
 
@@ -60,7 +60,7 @@ class App(QObject):
         self._path = path
         self.settings = settings_file.load(path)
         self._translator = translator or Translator()
-        self._watcher = Watcher(reader or Reader(), self._translator, self.settings.my_language or "en")
+        self._watcher = Watcher(reader or Reader(extras={}), self._translator, self.settings.my_language or "en")
         self._look_pool = ThreadPoolExecutor(1)
         self._reply_pool = ThreadPoolExecutor(2)
         self._busy = False
@@ -231,7 +231,8 @@ class App(QObject):
             if self.settings.last_seen != update.source:
                 self.settings.last_seen = update.source
                 self._save()
-        note = update.error or ("" if mine else language_name(update.source))
+        names = {"": "No German found", "de": "German", "en": "English"}
+        note = update.error or ("" if mine else names.get(update.source) or language_name(update.source))
         note = " · ".join(part for part in (note, update.note) if part)
         self.panel.show_text(update.translated or update.original, note)
 
@@ -241,7 +242,10 @@ class App(QObject):
         if not self.reply.isVisible():
             self._previous_window = win.foreground_window()
         screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
-        self.reply.open(self.settings.reply_language, self.settings.last_seen, screen.geometry().center())
+        self.reply.open(self.settings.reply_language, self._reply_default(), screen.geometry().center())
+
+    def _reply_default(self) -> str:
+        return self.settings.last_seen or other(self.settings.my_language or "en")
 
     def _set_reply_language(self, language: str):
         self.settings.reply_language = language
@@ -253,7 +257,7 @@ class App(QObject):
                 if language in codes.CODES:
                     result = codes.encode(language, text)
                 else:
-                    result = self._translator.translate(text, language).text
+                    result = self._translator.translate(text, language, source=self.settings.my_language or "en").text
                 self._reply_ready.emit(ticket, result, "")
             except (TranslateError, ValueError) as e:
                 self._reply_ready.emit(ticket, "", str(e))
@@ -280,9 +284,12 @@ def self_test() -> int:
     font = painter.font()
     font.setPixelSize(32)
     painter.setFont(font)
-    painter.drawText(20, 50, "Hola amigo")
+    painter.drawText(20, 50, "Guten Morgen")
     painter.end()
-    return 0 if "Hola" in Reader().read(to_array(image)) else 1
+    text = Reader(extras={}).read(to_array(image))
+    if "Guten" not in text:
+        return 1
+    return 0 if "good morning" in Translator().translate(text, "en").text.lower() else 2
 
 
 def main() -> int:
