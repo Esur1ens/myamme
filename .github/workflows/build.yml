@@ -72,6 +72,20 @@ jobs:
           profile: pixel_6
           working-directory: android
           script: python3 emulator_check.py app/build/outputs/apk/debug/app-debug.apk
+      - name: Print small copies of the screenshots
+        if: always()
+        run: |
+          pip install -q pillow
+          python3 - <<'PY'
+          import base64, glob, io
+          from PIL import Image
+          for name in sorted(glob.glob("shots/*.png")):
+              image = Image.open(name).convert("RGB")
+              image.thumbnail((900, 900))
+              out = io.BytesIO()
+              image.save(out, "JPEG", quality=70)
+              print("SHOT", name, base64.b64encode(out.getvalue()).decode())
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
