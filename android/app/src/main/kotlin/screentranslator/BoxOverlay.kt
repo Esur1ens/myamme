@@ -83,6 +83,7 @@ class BoxOverlay(
     onClose: () -> Unit,
 ) {
     private val grip = context.dp(18) // easy to touch; only its inner part is drawn
+    private val margin = context.dp(12)
     private val corner = context.dp(30)
     private val tabHeight = context.dp(44)
     private val tabWidth = context.dp(208)
@@ -117,9 +118,15 @@ class BoxOverlay(
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, share)
         }
 
+    /** Leaves a margin so every edge can still be grabbed. */
+    private fun room(): Box {
+        val s = screen()
+        return Box(s.x + margin, s.y + margin, s.width - 2 * margin, s.height - 2 * margin)
+    }
+
     fun show(wanted: Box) {
         val s = screen()
-        area = Geometry.clamp(wanted, s, minWidth, minHeight)
+        area = Geometry.clamp(wanted, room(), minWidth, minHeight)
         val a = area
         edges.getValue("t").show(Box(a.x - grip, a.y - grip, a.width + 2 * grip, grip))
         edges.getValue("b").show(Box(a.x - grip, a.bottom, a.width + 2 * grip, grip))
@@ -151,7 +158,7 @@ class BoxOverlay(
             MotionEvent.ACTION_DOWN -> dragging = Triple(which, event.rawX to event.rawY, area)
             MotionEvent.ACTION_MOVE -> dragging?.let { (sides, start, from) ->
                 show(Geometry.adjust(from, sides, (event.rawX - start.first).toInt(),
-                    (event.rawY - start.second).toInt(), screen(), minWidth, minHeight))
+                    (event.rawY - start.second).toInt(), room(), minWidth, minHeight))
                 onMoving(area)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragging != null) {

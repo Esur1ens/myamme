@@ -55,6 +55,7 @@ class OverlayService : Service() {
     private var newest: Image? = null
     private var screen = Box(0, 0, 1, 1)
     private var busy = false
+    private var replying = false
 
     private val reader: TextReader by lazy { // first used on the worker thread; loading takes a moment
         Models.reader(::unpack) { name, e -> Log.w(TAG, "Alphabet $name unavailable", e) }
@@ -102,9 +103,11 @@ class OverlayService : Service() {
         }, main)
         openDisplay()
         running = this
-        button.show(prefs.button ?: (screen.width - dp(64) to screen.height / 3))
+        button.show(prefs.button ?: defaultButton())
         return START_NOT_STICKY
     }
+
+    private fun defaultButton() = screen.width - dp(64) to screen.height / 3
 
     private fun showNotification() {
         service<NotificationManager>()
@@ -162,8 +165,9 @@ class OverlayService : Service() {
         if (size == screen || projection == null) return
         screen = size // the phone was turned
         openDisplay()
-        button.show(button.place.x to button.place.y)
-        if (box.visible) watch(box.area)
+        // Saved places are where the user put them, so turning back restores them.
+        button.show(prefs.button ?: defaultButton())
+        if (box.visible) open(prefs.box ?: box.area)
     }
 
     // The box
@@ -175,9 +179,14 @@ class OverlayService : Service() {
     }
 
     private fun watch(wanted: Box) {
+        open(wanted)
+        prefs.box = box.area
+    }
+
+    private fun open(wanted: Box) {
         moving(wanted)
         box.show(wanted)
-        prefs.box = box.area
+        if (replying) return
         panel.show("Reading…", box.surroundings(), box.tabPlace())
         display?.surface = images?.surface
         main.removeCallbacks(look)
@@ -202,6 +211,19 @@ class OverlayService : Service() {
 
     private fun reply() = startActivity(
         Intent(this, ReplyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    /** While the reply window is open, keep the translation off the keyboard. */
+    fun replying(open: Boolean) {
+        replying = open
+        if (!box.visible) return
+        if (open) {
+            main.removeCallbacks(look)
+            watcher.reset()
+            panel.hide()
+        } else {
+            open(box.area)
+        }
+    }
 
     fun languageChanged() {
         watcher.myLanguage = prefs.myLanguage
@@ -231,7 +253,7 @@ class OverlayService : Service() {
                 }
                 main.post {
                     busy = false
-                    if (update != null && box.visible && box.area == asked) show(update)
+                    if (update != null && box.visible && !replying && box.area == asked) show(update)
                 }
             }
         }

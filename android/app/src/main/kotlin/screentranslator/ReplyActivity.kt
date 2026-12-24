@@ -148,6 +148,16 @@ class ReplyActivity : Activity() {
         finish()
     }
 
+    override fun onStart() {
+        super.onStart()
+        OverlayService.running?.replying(true)
+    }
+
+    override fun onStop() {
+        OverlayService.running?.replying(false)
+        super.onStop()
+    }
+
     override fun onDestroy() {
         main.removeCallbacks(request)
         worker.shutdownNow()

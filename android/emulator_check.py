@@ -48,6 +48,12 @@ def find(pattern, seconds=25):
     raise AssertionError(f"Never saw {pattern!r}")
 
 
+def edges():
+    """The box's four edge windows as (left, top, right, bottom)."""
+    return sorted(tuple(map(int, re.findall(r"-?\d+", n["bounds"])))
+                  for n in nodes() if "resize the box" in n.get("content-desc", ""))
+
+
 def tap(pattern):
     x, y = find(pattern)
     shell(f"input tap {x} {y}")
@@ -99,6 +105,17 @@ def main():
     wait_log("Sample tapped", 10)
     print("Touches inside the box reach the app below")
 
+    before = edges()
+    assert len(before) == 4, before
+    right, bottom = max(e[2] for e in before), max(e[3] for e in before)
+    shell(f"input swipe {right - 30} {bottom - 30} {right - 130} {bottom + 90} 600")
+    time.sleep(1)
+    after = edges()
+    moved = max(e[2] for e in after) - right, max(e[3] for e in after) - bottom
+    assert -115 < moved[0] < -70 and 90 < moved[1] < 135, f"Corner drag moved it by {moved}"
+    print("Dragging a corner resizes the box")
+    wait_log("source=es", 40)
+
     sample(".... . .-.. .-.. ---|- .... . .-. .")
     wait_log("original=HELLO THERE.*source=morse")
     shot("3-morse")
@@ -119,17 +136,23 @@ def main():
     tap("^Copy$")
     time.sleep(1)
 
+    adb("logcat", "-c")
     shell("settings put system accelerometer_rotation 0; settings put system user_rotation 1")
     time.sleep(3)
+    placed = edges()
     find("Drag to move the box")
+    wait_log("Update:", 30)
     shot("7-turned")
+    height = int(re.search(r"(\d+)x\d+", shell("wm size")).group(1))
+    assert max(e[1] for e in placed) < height, f"An edge is off screen: {placed}"
     shell("settings put system user_rotation 0")
     time.sleep(3)
+    assert edges() == after, "The box did not go back to its place"
     find("Drag to move the box")
     tap("Close the box")
     time.sleep(1)
     assert not any("Drag to move" in n.get("content-desc", "") for n in nodes()), "The box did not close"
-    if "FATAL EXCEPTION" in log():
+    if re.search(rf"Process: {re.escape(APP)}", log()):
         raise AssertionError("The app crashed")
     print("All good")
 
