@@ -1,5 +1,7 @@
-"""Draws the pictures the tests read. Run from the repository root after changing them."""
+"""Draws the pictures the tests read, as width, height and gray levels. Run from the repository root after changing them."""
 
+import gzip
+import struct
 import sys
 from pathlib import Path
 
@@ -25,4 +27,6 @@ for name, (size, text) in PICTURES.items():
     image = Image.new("RGB", (width, int(len(lines) * size * 1.6 + size)), "#202028")
     for i, line in enumerate(lines):
         ImageDraw.Draw(image).text((size * 0.7, size * (0.4 + 1.6 * i)), line, font=font, fill="white")
-    image.save(FOLDER / f"{name}.png", optimize=True)
+    gray = image.convert("L")
+    (FOLDER / f"{name}.gz").write_bytes(gzip.compress(
+        struct.pack(">HH", *gray.size) + gray.tobytes(), mtime=0))

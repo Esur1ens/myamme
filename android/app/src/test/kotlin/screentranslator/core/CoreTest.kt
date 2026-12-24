@@ -1,7 +1,8 @@
 package screentranslator.core
 
+import java.io.DataInputStream
 import java.io.IOException
-import javax.imageio.ImageIO
+import java.util.zip.GZIPInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -10,12 +11,13 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-fun load(name: String): Picture {
-    val image = ImageIO.read(Picture::class.java.getResourceAsStream("/$name.png"))
-    val pixels = IntArray(image.width * image.height)
-    image.getRGB(0, 0, image.width, image.height, pixels, 0, image.width)
-    return Picture(image.width, image.height, pixels)
-}
+/** See make_test_pictures.py for the format. */
+fun load(name: String): Picture =
+    DataInputStream(GZIPInputStream(Picture::class.java.getResourceAsStream("/$name.gz")!!)).use { file ->
+        val width = file.readUnsignedShort()
+        val height = file.readUnsignedShort()
+        Picture(width, height, IntArray(width * height) { file.readUnsignedByte() * 0x010101 })
+    }
 
 class CodesTest {
     @Test fun `every code round trips`() {

@@ -49,4 +49,4 @@ pip install -r requirements.txt
 python run.py
 ```
 
-Tests: `pip install pytest pillow`, then `python -m pytest`.
+Tests: `pip install pytest pillow`, then `python -m pytest tests`.
