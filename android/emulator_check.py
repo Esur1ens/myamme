@@ -92,10 +92,14 @@ def main():
     button = find("Tap for the box")
     shell(f"input tap {button[0]} {button[1]}")
     move = find("Drag to move the box")
+    started = min(e[1] for e in edges())
     # Bring the box over the middle of the screen, where the text is.
     width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
     grip = move[1]
     shell(f"input swipe {move[0]} {grip} {move[0]} {grip + int(height * 0.19)} 600")
+    moved = min(e[1] for e in edges()) - started
+    assert abs(moved - int(height * 0.19)) <= 3, f"Dragging the tab moved it by {moved}"
+    print("Dragging the tab moves the box")
     wait_log(r"original=[^,]*D[oó]nde est[aá]n todos")
     time.sleep(1)
     shot("2-reading")
@@ -112,7 +116,7 @@ def main():
     time.sleep(1)
     after = edges()
     moved = max(e[2] for e in after) - right, max(e[3] for e in after) - bottom
-    assert -115 < moved[0] < -70 and 90 < moved[1] < 135, f"Corner drag moved it by {moved}"
+    assert abs(moved[0] + 100) <= 3 and abs(moved[1] - 120) <= 3, f"Corner drag moved it by {moved}"
     print("Dragging a corner resizes the box")
     wait_log("source=es", 40)
 

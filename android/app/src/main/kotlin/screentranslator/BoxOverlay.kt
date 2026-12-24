@@ -44,6 +44,7 @@ class Floating(private val windows: WindowManager, val view: View, touchable: Bo
     }
 
     fun show(box: Box) {
+        if (shown && box == place) return // asking Android to move a window is slow
         place = box
         params.x = box.x
         params.y = box.y
@@ -71,16 +72,13 @@ class Floating(private val windows: WindowManager, val view: View, touchable: Bo
 /**
  * The adjustable box. It is made of thin edges, corners and a tab, with no window
  * in the middle, so touches inside it reach the app underneath.
- *
- * Android can drop a touch when the window under the finger changes size, so each
- * part is laid out to only ever move, not resize, while it is the one being dragged.
  */
 @SuppressLint("ClickableViewAccessibility", "ViewConstructor")
 class BoxOverlay(
     private val context: Context,
     windows: WindowManager,
     private val screen: () -> Box,
-    private val onMoving: (Box) -> Unit,
+    private val onDragStart: () -> Unit,
     private val onSettled: (Box) -> Unit,
     onReply: () -> Unit,
     onClose: () -> Unit,
@@ -93,6 +91,8 @@ class BoxOverlay(
     private val minWidth = context.dp(110)
     private val minHeight = context.dp(44)
     private var dragging: Triple<String, Pair<Float, Float>, Box>? = null
+    private var finger = 0f to 0f
+    private var stepQueued = false
 
     var area = Box(0, 0, minWidth, minHeight)
         private set
@@ -165,18 +165,36 @@ class BoxOverlay(
 
     private fun drag(which: String, event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> dragging = Triple(which, event.rawX to event.rawY, area)
-            MotionEvent.ACTION_MOVE -> dragging?.let { (sides, start, from) ->
-                show(Geometry.adjust(from, sides, (event.rawX - start.first).toInt(),
-                    (event.rawY - start.second).toInt(), room(), minWidth, minHeight))
-                onMoving(area)
+            MotionEvent.ACTION_DOWN -> {
+                finger = event.rawX to event.rawY
+                dragging = Triple(which, finger, area)
+                onDragStart()
+            }
+            MotionEvent.ACTION_MOVE -> {
+                finger = event.rawX to event.rawY
+                if (!stepQueued) { // at most once per frame, however fast touches arrive
+                    stepQueued = true
+                    tab.view.postOnAnimation {
+                        stepQueued = false
+                        step()
+                    }
+                }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (dragging != null) {
+                // A quick drag can end well past the last move that was reported.
+                if (event.actionMasked == MotionEvent.ACTION_UP) finger = event.rawX to event.rawY
+                step()
                 dragging = null
                 onSettled(area)
             }
         }
         return true
+    }
+
+    private fun step() {
+        val (sides, start, from) = dragging ?: return
+        show(Geometry.adjust(from, sides, (finger.first - start.first).toInt(),
+            (finger.second - start.second).toInt(), room(), minWidth, minHeight))
     }
 
     private inner class Handle(private val sides: String) : View(context) {
@@ -259,6 +277,10 @@ class ButtonOverlay(
                 }
                 MotionEvent.ACTION_UP -> {
                     view.removeCallbacks(hold)
+                    val dx = (event.rawX - start.first).toInt()
+                    val dy = (event.rawY - start.second).toInt()
+                    if (state == "down" && maxOf(abs(dx), abs(dy)) > slop) state = "drag"
+                    if (state == "drag") show(from.x + dx to from.y + dy)
                     if (state == "down") onTap()
                     if (state == "drag") onMoved(place)
                     state = "idle"
@@ -292,10 +314,6 @@ class PanelOverlay(private val context: Context, windows: WindowManager, private
 
     fun show(words: CharSequence, beside: Box, tab: Box) {
         label.text = words
-        follow(beside, tab)
-    }
-
-    fun follow(beside: Box, tab: Box) {
         val s = screen()
         val width = maxOf(beside.width, tab.width).coerceAtMost(s.width)
         label.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),

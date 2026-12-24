@@ -70,7 +70,7 @@ class OverlayService : Service() {
         screen = measureScreen()
         val windows = service<WindowManager>()
         button = ButtonOverlay(this, windows, { screen }, ::toggle, ::reply) { prefs.button = it.x to it.y }
-        box = BoxOverlay(this, windows, { screen }, ::moving, ::watch, ::reply, ::closeBox)
+        box = BoxOverlay(this, windows, { screen }, ::pauseReading, ::watch, ::reply, ::closeBox)
         panel = PanelOverlay(this, windows) { screen }
     }
 
@@ -184,7 +184,7 @@ class OverlayService : Service() {
     }
 
     private fun open(wanted: Box) {
-        moving(wanted)
+        pauseReading()
         box.show(wanted)
         if (replying) return
         panel.show("Reading…", box.surroundings(), box.tabPlace())
@@ -193,17 +193,15 @@ class OverlayService : Service() {
         main.postDelayed(look, SETTLE)
     }
 
-    private fun moving(area: Box) {
+    private fun pauseReading() {
         main.removeCallbacks(look)
         watcher.reset()
-        if (panel.visible) panel.follow(box.surroundings(), box.tabPlace())
+        panel.hide()
     }
 
     private fun closeBox() {
-        main.removeCallbacks(look)
-        watcher.reset()
+        pauseReading()
         box.hide()
-        panel.hide()
         display?.surface = null
         newest?.close()
         newest = null
@@ -216,13 +214,7 @@ class OverlayService : Service() {
     fun replying(open: Boolean) {
         replying = open
         if (!box.visible) return
-        if (open) {
-            main.removeCallbacks(look)
-            watcher.reset()
-            panel.hide()
-        } else {
-            open(box.area)
-        }
+        if (open) pauseReading() else open(box.area)
     }
 
     fun languageChanged() {
